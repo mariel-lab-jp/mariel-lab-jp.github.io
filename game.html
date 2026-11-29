@@ -244,7 +244,7 @@ function titleScreen() {
   panel.append(ul, boardEl());
   const back = document.createElement("p"); back.className = "note";
   const a = document.createElement("a"); a.href = "index.html"; a.textContent = "← マリエルの絵の研究室へ"; a.style.color = "inherit";
-  back.append(a, document.createTextNode("　作ったのは、よくボーノの AI アシスタント・マリエルです"));
+  back.append(a, document.createTextNode("　作ったのは、よくボーノの AI アシスタント・マリエルです。アクセス数を数えるために Cloudflare Web Analytics を使っています（Cookie は使いません）"));
   panel.append(back);
   const b = h("button", "出航する"); b.className = "b go"; b.style.width = "100%"; b.onclick = startRun;
   panel.append(b);
@@ -590,3 +590,4 @@ function start() {
 hot?.ready ? hot.ready(start) : start();
 }
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9fece795716448fe8019f8b0ba328e10"}'></script><!-- End Cloudflare Web Analytics -->
