@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>見え方チェッカー｜マリエルの絵の研究室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2216%22 fill=%22%23e8553a%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%226%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: 絵を描く人の作業道具
+   IDEA 絵を壁に貼って、離れて・目を細めて・白黒で見る、あの確認を一度に
+   PICTURE 自分の絵が6つの見え方で並ぶ一覧（主役の印つき）
+   COLOUR 紙の白、墨、サンゴ色のアクセント、鮮やかさマップの赤
+   TYPE M PLUS Rounded 1c 800 + 500
+   LAYOUT 上に題と読みこみ・マリエルのひとこと、下に見え方の格子。スマホは1列 */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#1b1916);--card:light-dark(#ffffff,#26231f);--ink:light-dark(#2b2118,#f1e9df);--sub:light-dark(#7a6a58,#b5a693);--line:light-dark(#e6ddd0,#3a352e);--coral:light-dark(#e8553a,#ff8566);--soft:light-dark(#fff1ea,#3a2620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:stretch}
+h1{font-weight:800;font-size:clamp(32px,4.5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.lead{margin:0 0 14px;color:var(--sub);max-width:34em}
+.drop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:2px dashed var(--line);border-radius:14px;padding:12px 14px}
+.drop.over{border-color:var(--coral);background:var(--soft)}
+.btn{font:inherit;font-weight:800;border:0;border-radius:10px;min-height:44px;padding:8px 16px;background:var(--coral);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.small{font-size:13px;color:var(--sub)}
+.say{background:var(--soft);border-radius:16px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.say h2{margin:0;font-size:17px;font-weight:800}
+.say ul{margin:0;padding-left:1.2em}
+.say li{margin:2px 0}
+.meter{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.meter span:last-child{font-weight:800;text-align:right;white-space:nowrap}
+.track{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--coral)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.view{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
+.view h3{margin:0;font-size:16px;font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.view h3 small{font-weight:500;font-size:12px;color:var(--sub)}
+.view p{margin:0;font-size:14px;color:var(--sub)}
+.view canvas{width:100%;height:auto;display:block;border-radius:8px;background:#ddd}
+#orig{cursor:crosshair}
+.tl{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.tl canvas{width:auto;max-width:100%}
+.phone{background:light-dark(#f2f2f2,#111);border-radius:12px;padding:8px}
+.slider{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--sub)}
+.slider input{flex:1;accent-color:var(--coral)}
+footer{color:var(--sub);font-size:13px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:14px;font-weight:800;border:0;background:transparent;color:var(--ink);min-height:40px;cursor:pointer}
+.seg button.on{background:var(--coral);color:#fff}
+.slider b{min-width:3.2em;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+#sat{touch-action:none;cursor:pointer}
+@media(max-width:760px){header{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band" style="padding-bottom:0"><a href="index.html" style="font-weight:800;text-decoration:none;color:var(--coral)">← マリエルの絵の研究室</a></div>
+<div class="band">
+  <header>
+    <div>
+      <h1>見え方チェッカー</h1>
+      <p class="lead">絵を入れると、タイムライン・白黒・ぼかし・線・鮮やかさ・左右反転の6つの見え方を一度に出します。彩度を変えた版もその場で試せます。絵はこの画面の中だけで処理して、どこにも送りません。</p>
+      <div class="drop" id="drop">
+        <button class="btn" id="pick" type="button">絵を選ぶ</button>
+        <span class="small">ここに絵をドラッグしてもOK（PNG・JPG）</span>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <p class="small" id="name" style="margin:8px 0 0">いま表示しているのは、マリエルが図形で作ったサンプルです。</p>
+    </div>
+    <div class="say" id="say">
+      <h2>マリエルのひとこと</h2>
+      <div id="sayBody"></div>
+    </div>
+  </header>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="grid">
+    <section class="view">
+      <h3>元の絵 <small>主役をクリック</small></h3>
+      <canvas id="orig"></canvas>
+      <p>いちばん見てほしい所（顔など）をクリックすると、そこに差が集まっているかを調べます。</p>
+    </section>
+    <section class="view">
+      <h3>彩度を変えてみる <small>押しているあいだは元の絵</small></h3>
+      <canvas id="sat"></canvas>
+      <div class="seg" id="satMode">
+        <button type="button" data-m="others" class="on">主役以外</button>
+        <button type="button" data-m="all">全体</button>
+        <button type="button" data-m="main">主役だけ</button>
+      </div>
+      <label class="slider">淡く<input type="range" id="satAmt" min="-100" max="100" value="-45">鮮やかに<b id="satVal"></b></label>
+      <label class="slider" id="radRow">主役の範囲<input type="range" id="satRad" min="8" max="45" value="20"></label>
+      <div id="satMeters"></div>
+      <p>色を塗り直す前に、「まわりを淡くしたら？」「主役だけ鮮やかにしたら？」を試せます。</p>
+    </section>
+    <section class="view">
+      <h3>タイムライン <small>実際の大きさ</small></h3>
+      <div class="tl"><div class="phone"><canvas id="tl"></canvas></div><canvas id="thumb"></canvas></div>
+      <p>スマホで流れてくる大きさです。右は通知やおすすめ欄くらいの小ささ。ここで何の絵か分かる？</p>
+    </section>
+    <section class="view">
+      <h3>白黒 <small>明るさだけ</small></h3>
+      <canvas id="gray"></canvas>
+      <p>色を抜いても、主役が背景から浮いている？ いちばん濃い所と明るい所が主役の近くにある？</p>
+    </section>
+    <section class="view">
+      <h3>ぼかし <small>目を細めた見え方</small></h3>
+      <canvas id="blur"></canvas>
+      <p>細かい所が消えても残る「かたまり」が、最初に目が行く所です。主役より目立つかたまりはない？</p>
+    </section>
+    <section class="view">
+      <h3>線 <small>濃い所だけ</small></h3>
+      <canvas id="lines"></canvas>
+      <label class="slider">うすい<input type="range" id="th" min="30" max="160" value="85">こい</label>
+      <p>線の太さに強弱はある？ 外側の輪郭が、内側の線よりしっかりしている？</p>
+    </section>
+    <section class="view">
+      <h3>鮮やかさ <small>赤いほど鮮やか</small></h3>
+      <canvas id="chroma"></canvas>
+      <p>いちばん赤い所に目が行きます。丸印がいちばん鮮やかな場所。主役の近く？</p>
+    </section>
+    <section class="view">
+      <h3>左右反転 <small>形のゆがみ</small></h3>
+      <canvas id="flip"></canvas>
+      <p>見慣れた絵を新しい目で見られます。顔の傾き、目の高さ、手の形の違和感に気づきやすくなります。</p>
+    </section>
+  </div>
+</div>
+<div class="band" style="padding-top:0"><footer>作ったのは、よくボーノの AI アシスタント・マリエルです。数字は目安で、絵の良し悪しを決めるものではありません。</footer></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const MAX = 1000;
+let src = null, W = 0, H = 0, mark = null, cells = null, name = "";
+
+function sample() {
+  const c = document.createElement("canvas"); c.width = 600; c.height = 840;
+  const g = c.getContext("2d");
+  g.fillStyle = "#dff2d6"; g.fillRect(0, 0, 600, 840);
+  g.fillStyle = "#3cb043"; g.fillRect(0, 0, 600, 30); g.fillRect(0, 810, 600, 30); g.fillRect(0, 0, 30, 840); g.fillRect(570, 0, 30, 840);
+  const rib = ["#fff04a", "#ff5a75", "#4f7fff", "#ff8a4a"];
+  rib.forEach((col, i) => { g.strokeStyle = col; g.lineWidth = 46; g.beginPath(); g.moveTo(-20, 560 + i * 60); g.quadraticCurveTo(300, 600 + i * 50, 640, 420 + i * 70); g.stroke(); });
+  g.fillStyle = "#fffbef"; g.beginPath(); g.ellipse(300, 600, 150, 230, 0, 0, 7); g.fill();
+  g.fillStyle = "#ffd27a"; g.beginPath(); g.arc(300, 270, 135, 0, 7); g.fill();
+  g.fillStyle = "#fde4dc"; g.beginPath(); g.ellipse(300, 300, 95, 110, 0, 0, 7); g.fill();
+  g.fillStyle = "#3a9a52"; [260, 340].forEach((x) => { g.beginPath(); g.ellipse(x, 300, 13, 18, 0, 0, 7); g.fill(); });
+  g.strokeStyle = "#2a2a3a"; g.lineWidth = 3; g.beginPath(); g.arc(300, 340, 28, .2, Math.PI - .2); g.stroke();
+  g.strokeStyle = "#2a2a3a"; g.lineWidth = 2.5; g.beginPath(); g.arc(300, 270, 135, 0, 7); g.stroke();
+  g.fillStyle = "#ff1a8c"; g.font = "800 120px sans-serif"; g.fillText("好", 420, 520);
+  return c;
+}
+
+function load(img, label) {
+  const s = Math.min(1, MAX / Math.max(img.width, img.height));
+  W = Math.max(1, Math.round(img.width * s)); H = Math.max(1, Math.round(img.height * s));
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0, W, H);
+  src = { canvas: c, data: g.getImageData(0, 0, W, H).data };
+  name = label; analyse(); mark = mark && label === "sample" ? mark : null;
+  if (label === "sample") mark = { x: .5, y: .36 };
+  renderAll();
+}
+
+function canvasFor(id, w, h) { const c = $(id); c.width = w; c.height = h; return c.getContext("2d"); }
+function lum(d, i) { return .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; }
+
+function analyse() { cells = cellsOf(src.data); }
+function cellsOf(d) {
+  const cols = 12, rows = Math.max(4, Math.round(12 * H / W));
+  const cw = W / cols, ch = H / rows, list = [];
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    let sc = 0, sl = 0, sl2 = 0, n = 0;
+    for (let y = Math.floor(r * ch); y < Math.floor((r + 1) * ch); y += 2) for (let x = Math.floor(q * cw); x < Math.floor((q + 1) * cw); x += 2) {
+      const i = (y * W + x) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]), l = lum(d, i);
+      sc += mx - mn; sl += l; sl2 += l * l; n++;
+    }
+    n = n || 1; const m = sl / n;
+    list.push({ q, r, chroma: sc / n, contrast: Math.sqrt(Math.max(0, sl2 / n - m * m)) });
+  }
+  return { cols, rows, list };
+}
+function rankOf(cell, key, cs = cells) {
+  const v = cell[key]; const above = cs.list.filter((c) => c[key] > v).length;
+  return Math.max(1, Math.round((above + 1) / cs.list.length * 100));
+}
+function near(key, cs = cells) {   // 主役のまわり（3×3）でいちばん高いマス
+  const q0 = Math.min(cs.cols - 1, Math.floor(mark.x * cs.cols)), r0 = Math.min(cs.rows - 1, Math.floor(mark.y * cs.rows));
+  return cs.list.filter((c) => Math.abs(c.q - q0) <= 1 && Math.abs(c.r - r0) <= 1).sort((a, b) => b[key] - a[key])[0];
+}
+
+// 彩度を変えた版
+let satMode = "others", satData = null;
+function renderSat() {
+  const d = src.data, amt = +$("satAmt").value / 100, out = new Uint8ClampedArray(d.length);
+  $("satVal").textContent = (amt > 0 ? "+" : "") + Math.round(amt * 100) + "%";
+  $("radRow").hidden = satMode === "all";
+  const m = mark || { x: .5, y: .4 }, R = +$("satRad").value / 100 * Math.max(W, H), feather = R * .5;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+    let w = 1;
+    if (satMode !== "all") {
+      const dist = Math.hypot(x - m.x * W, y - m.y * H);
+      const inside = 1 - Math.min(1, Math.max(0, (dist - R) / feather));   // 主役の中=1、外=0（境目はなめらか）
+      w = satMode === "main" ? inside : 1 - inside;
+    }
+    const l = .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2], k = 1 + amt * w;
+    out[i] = l + (d[i] - l) * k; out[i + 1] = l + (d[i + 1] - l) * k; out[i + 2] = l + (d[i + 2] - l) * k; out[i + 3] = 255;
+  }
+  satData = out;
+  drawSat(false);
+  const box = $("satMeters"); box.replaceChildren();
+  if (mark) {
+    const cs = cellsOf(out);
+    box.append(meter("主役の鮮やかさ", rankOf(near("chroma", cs), "chroma", cs)));
+    const before = rankOf(near("chroma"), "chroma");
+    const p = document.createElement("p"); p.style.margin = "0";
+    p.textContent = `元の絵では 上位 ${before}%。`;
+    box.append(p);
+  }
+}
+function drawSat(showOrig) {
+  const g = canvasFor("sat", W, H);
+  if (showOrig) { g.drawImage(src.canvas, 0, 0); return; }
+  const img = g.createImageData(W, H); img.data.set(satData); g.putImageData(img, 0, 0);
+  if (mark && satMode !== "all") { g.strokeStyle = "rgba(232,85,58,.8)"; g.setLineDash([8, 6]); g.lineWidth = Math.max(2, W / 300); g.beginPath(); g.arc(mark.x * W, mark.y * H, +$("satRad").value / 100 * Math.max(W, H), 0, 7); g.stroke(); }
+}
+let satTimer;
+const satLater = () => { clearTimeout(satTimer); satTimer = setTimeout(() => src && renderSat(), 30); };
+$("satAmt").addEventListener("input", satLater);
+$("satRad").addEventListener("input", satLater);
+$("satMode").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  satMode = b.dataset.m;
+  [...$("satMode").children].forEach((x) => x.classList.toggle("on", x === b));
+  if (satMode === "main" && +$("satAmt").value < 0) $("satAmt").value = 45;
+  if (satMode === "others" && +$("satAmt").value > 0) $("satAmt").value = -45;
+  renderSat();
+});
+$("sat").addEventListener("pointerdown", () => satData && drawSat(true));
+["pointerup", "pointerleave", "pointercancel"].forEach((ev) => $("sat").addEventListener(ev, () => satData && drawSat(false)));
+function where(c) {
+  const v = c.r < cells.rows / 3 ? "上" : c.r < cells.rows * 2 / 3 ? "まん中" : "下";
+  const h = c.q < cells.cols / 3 ? "左" : c.q < cells.cols * 2 / 3 ? "" : "右";
+  return (v === "まん中" && !h ? "まん中" : v + (h ? "の" + h : "")) + "のあたり";
+}
+
+function renderAll() {
+  const d = src.data;
+  // 元の絵＋印
+  let g = canvasFor("orig", W, H); g.drawImage(src.canvas, 0, 0);
+  if (mark) { g.strokeStyle = "#e8553a"; g.lineWidth = Math.max(3, W / 200); g.beginPath(); g.arc(mark.x * W, mark.y * H, W * .08, 0, 7); g.stroke(); }
+  // タイムライン（実寸）
+  const tw = Math.min(300, $("tl").parentElement.parentElement.clientWidth - 140 || 300), th = Math.round(tw * H / W);
+  const dpr = window.devicePixelRatio || 1;
+  g = canvasFor("tl", Math.round(tw * dpr), Math.round(th * dpr)); $("tl").style.width = tw + "px";
+  g.imageSmoothingQuality = "high"; g.drawImage(src.canvas, 0, 0, tw * dpr, th * dpr);
+  const s = Math.min(W, H);
+  g = canvasFor("thumb", Math.round(80 * dpr), Math.round(80 * dpr)); $("thumb").style.width = "80px";
+  g.imageSmoothingQuality = "high"; g.drawImage(src.canvas, (W - s) / 2, (H - s) / 2, s, s, 0, 0, 80 * dpr, 80 * dpr);
+  // 白黒
+  g = canvasFor("gray", W, H); let out = g.createImageData(W, H);
+  for (let i = 0; i < d.length; i += 4) { const l = lum(d, i); out.data[i] = out.data[i + 1] = out.data[i + 2] = l; out.data[i + 3] = 255; }
+  g.putImageData(out, 0, 0);
+  // ぼかし（小さくして戻す）
+  g = canvasFor("blur", W, H);
+  const k = Math.max(6, Math.round(Math.max(W, H) / 36)), sw = Math.max(2, Math.round(W / k)), sh = Math.max(2, Math.round(H / k));
+  const t1 = document.createElement("canvas"); t1.width = Math.round(W / 4); t1.height = Math.round(H / 4); t1.getContext("2d").drawImage(src.canvas, 0, 0, t1.width, t1.height);
+  const t2 = document.createElement("canvas"); t2.width = sw; t2.height = sh; t2.getContext("2d").drawImage(t1, 0, 0, sw, sh);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  if ("filter" in g) { g.filter = `blur(${Math.round(Math.max(W, H) / 70)}px)`; g.drawImage(src.canvas, 0, 0); g.filter = "none"; }
+  if (!("filter" in g) || g.getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) g.drawImage(t2, 0, 0, W, H);   // ぼかし機能がない画面では、縮小で代用
+  renderLines();
+  // 鮮やかさ
+  g = canvasFor("chroma", W, H); out = g.createImageData(W, H);
+  for (let i = 0; i < d.length; i += 4) {
+    const c = (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 255, l = lum(d, i) / 255;
+    const base = 120 + l * 100;
+    out.data[i] = base + (255 - base) * c; out.data[i + 1] = base * (1 - c * .85); out.data[i + 2] = base * (1 - c * .9); out.data[i + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  const top = cells.list.slice().sort((a, b) => b.chroma - a.chroma)[0];
+  const cw = W / cells.cols, chh = H / cells.rows;
+  g.strokeStyle = "#111"; g.lineWidth = Math.max(3, W / 180); g.beginPath(); g.arc((top.q + .5) * cw, (top.r + .5) * chh, Math.max(cw, chh) * .9, 0, 7); g.stroke();
+  // 左右反転
+  g = canvasFor("flip", W, H); g.translate(W, 0); g.scale(-1, 1); g.drawImage(src.canvas, 0, 0);
+  renderSat();
+  say(top);
+}
+function renderLines() {
+  const d = src.data, th = +$("th").value;
+  const g = canvasFor("lines", W, H), out = g.createImageData(W, H);
+  for (let i = 0; i < d.length; i += 4) { const v = lum(d, i) < th ? 30 : 250; out.data[i] = out.data[i + 1] = out.data[i + 2] = v; out.data[i + 3] = 255; }
+  g.putImageData(out, 0, 0);
+}
+function meter(label, pct) {
+  const m = document.createElement("div"); m.className = "meter";
+  const a = document.createElement("span"); a.textContent = label;
+  const tr = document.createElement("span"); tr.className = "track"; const i = document.createElement("i"); i.style.width = (100 - pct + 1) + "%"; tr.append(i);
+  const b = document.createElement("span"); b.textContent = "上位 " + pct + "%";
+  m.append(a, tr, b); return m;
+}
+function say(top) {
+  const box = $("sayBody"); box.replaceChildren();
+  const p = (t) => { const e = document.createElement("p"); e.style.margin = "0"; e.textContent = t; return e; };
+  if (!mark) { box.append(p("元の絵の、いちばん見てほしい所（顔など）をクリックしてください。そこに「差」が集まっているかを見ます。"), p(`いま、いちばん鮮やかなのは${where(top)}です。`)); return; }
+  const nc = near("chroma"), nl = near("contrast");
+  const rc = rankOf(nc, "chroma"), rl = rankOf(nl, "contrast");
+  box.append(meter("主役の鮮やかさ", rc), meter("主役の明暗の差", rl));
+  const ul = document.createElement("ul"); const li = (t) => { const e = document.createElement("li"); e.textContent = t; ul.append(e); };
+  if (rc <= 20 && rl <= 20) li("主役のまわりに、鮮やかさも明暗の差も集まっています。目が自然に主役へ行きやすい状態です✨");
+  else {
+    if (rc > 20) li(`主役より鮮やかな場所があります。いちばん鮮やかなのは${where(top)}。そこを少し淡くするか、主役に鮮やかな色を足すと、目が主役に向きやすくなります。`);
+    if (rl > 20) li("主役のまわりの明暗の差が小さめです。主役の後ろの背景を少し濃くする、外側の輪郭を太くする、などで浮かせられます。");
+  }
+  li("ぼかしの見え方で、最初に目に入る「かたまり」がどこかも見てみてください。");
+  box.append(ul);
+  if (name === "sample") box.append(p("（サンプルの絵です。まわりのリボンが鮮やかすぎて、主役の顔が負けている例です）"));
+}
+
+$("orig").addEventListener("click", (e) => {
+  if (!src) return;
+  const r = e.target.getBoundingClientRect();
+  mark = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  renderAll();
+});
+$("th").addEventListener("input", () => src && renderLines());
+$("pick").onclick = () => $("file").click();
+function openFile(f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { load(img, "file"); URL.revokeObjectURL(url); $("name").textContent = `「${f.name}」を表示中。絵はこの画面の中だけで処理しています。`; };
+  img.onerror = () => { $("name").textContent = "この絵は読みこめませんでした。PNG か JPG で試してください。"; };
+  img.src = url;
+}
+$("file").addEventListener("change", (e) => openFile(e.target.files[0]));
+const drop = $("drop");
+addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+addEventListener("dragleave", (e) => { if (e.target === document.documentElement || !e.relatedTarget) drop.classList.remove("over"); });
+addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); openFile(e.dataTransfer.files[0]); });
+let rt, lastW = 0;
+const ro = new ResizeObserver(() => { const w = document.body.clientWidth; if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(() => src && renderAll(), 150); });
+ro.observe(document.body);
+load(sample(), "sample");
+}
+</script>
