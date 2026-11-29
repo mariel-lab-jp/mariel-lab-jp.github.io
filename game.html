@@ -66,6 +66,27 @@ button.go,#cast{background:var(--coral);color:#fff;box-shadow:0 3px 0 #c44a2e}
 #cast{flex:2 1 0;font-size:17px}
 .sk{position:relative;overflow:hidden}
 .sk i{position:absolute;left:0;bottom:0;height:4px;background:var(--coral)}
+.sk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(rgba(30,20,10,.38) var(--cd,0deg),transparent 0);pointer-events:none}
+.sk{font-size:13px}
+.sk small{font-size:11px}
+#ult{flex:1.6 1 0;position:relative;overflow:hidden;background:#3a2817;color:#fff;box-shadow:0 3px 0 #1d140b}
+#ult i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff6b4a,#ffd23f);opacity:.55}
+#ult span{position:relative}
+#ult.full{background:linear-gradient(90deg,#ff6b4a,#ffd23f,#7dffb0,#1785b3,#8a63ff);background-size:300% 100%;animation:ultg 1.2s linear infinite;color:#3a2817}
+#ult.full i{display:none}
+#ult:disabled{opacity:1;cursor:default}
+@keyframes ultg{to{background-position:300% 0}}
+#hud{position:relative;z-index:5}
+.pks{display:inline-flex;gap:5px;flex-wrap:wrap;align-items:center}
+.pk{position:relative;display:inline-grid;place-items:center;width:26px;height:26px;background:#fff7e8;border-radius:7px;box-shadow:0 2px 0 var(--wood2);font-size:15px;line-height:1;cursor:help;outline:0}
+.pk sup{position:absolute;right:-4px;top:-6px;font-weight:800;font-size:10px;line-height:1;background:var(--coral);color:#fff;border-radius:6px;padding:2px 3px}
+.pk:hover::after,.pk:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);background:var(--ink);color:#fff;font-size:12px;font-weight:500;line-height:1.4;padding:6px 9px;border-radius:8px;width:max-content;max-width:220px;white-space:normal;z-index:20;pointer-events:none}
+.pk:hover,.pk:focus{outline:2px solid var(--coral)}
+.card .ic{font-size:22px;margin-right:4px}
+.card kbd{float:right;font:800 12px/1 inherit;background:var(--wood2);border-radius:4px;padding:3px 6px}
+.lv{display:inline-flex;gap:6px;align-items:center}
+.xbar{display:inline-block;position:relative;width:64px;height:8px;background:#d8bd8f;border-radius:4px;overflow:hidden}
+.xbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sea)}
 </style>
 
 <div id="app">
@@ -73,7 +94,7 @@ button.go,#cast{background:var(--coral);color:#fff;box-shadow:0 3px 0 #c44a2e}
     <span class="wave" id="wave">潮 1</span>
     <span class="quota"><span id="qt">ノルマ 0 / 50G</span><span class="bar" id="qbar"><i id="qb"></i></span></span>
     <span class="time" id="time">35</span>
-    <div class="sub"><span>お金 <b id="money">50G</b></span><span>スコア <b id="score">0</b></span><span id="perks"></span></div>
+    <div class="sub"><span>お金 <b id="money">50G</b></span><span>スコア <b id="score">0</b></span><span class="lv"><b id="lvn">Lv 1</b><span class="xbar"><i id="xb"></i></span><span id="boatn"></span></span><span id="perks"></span></div>
   </div>
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -84,6 +105,7 @@ button.go,#cast{background:var(--coral);color:#fff;box-shadow:0 3px 0 #c44a2e}
     <div class="row" id="baits"></div>
     <div class="row">
       <button class="b" id="cast">投げる</button>
+      <button class="b" id="ult"><i></i><span>必殺技</span></button>
       <button class="b sk" id="sk0"></button>
       <button class="b sk" id="sk1"></button>
       <button class="b sk" id="sk2"></button>
@@ -108,8 +130,8 @@ const BAIT = [
 ];
 const SKILLS = [
   { perk: "wave", key: "Q", name: "威嚇の波", cd: 10 },
-  { perk: "slow", key: "W", name: "スロー", cd: 16 },
-  { perk: "sonar", key: "E", name: "選別ソナー", cd: 20 },
+  { perk: "slow", key: "W", name: "スロー", cd: 22 },
+  { perk: "sonar", key: "E", name: "選別ソナー", cd: 24 },
 ];
 const PERKS = [
   { id: "stone", name: "とがった小石", desc: "小石の当たる範囲 +35%", max: 3 },
@@ -119,14 +141,19 @@ const PERKS = [
   { id: "sinker", name: "重いおもり", desc: "針が沈む速さ +40%", max: 2 },
   { id: "cheap", name: "値切り上手", desc: "エサ代 -20%", max: 2 },
   { id: "eye", name: "目利き", desc: "魚の値段が見える。損する魚は赤字で", max: 1 },
-  { id: "wave", name: "威嚇の波（Q）", desc: "針のまわりの魚をまとめて追い払う", max: 1 },
-  { id: "slow", name: "スロー（W）", desc: "5秒間、魚がゆっくりになる", max: 1 },
-  { id: "sonar", name: "選別ソナー（E）", desc: "6秒間、エサ代より安い魚が寄らない", max: 1 },
+  { id: "wave", name: "威嚇の波（自動）", desc: "安い魚が3匹以上せまると、自動でまとめて追い払う", max: 1 },
+  { id: "slow", name: "スロー（自動）", desc: "魚が8匹以上突進してくると、自動で3秒間すこしゆっくりにする", max: 1 },
+  { id: "sonar", name: "選別ソナー（自動）", desc: "安い魚が2匹以上せまると自動で発動。3秒間、安い魚が気づきにくくなる", max: 1 },
+  { id: "ultup", name: "気合い", desc: "必殺技ゲージのたまる速さ +35%", max: 2 },
   { id: "tide", name: "潮見", desc: "毎回の潮の時間 +6秒", max: 2 },
   { id: "lux", name: "高級志向", desc: "55G以上の魚の値段 +25%", max: 3 },
-  { id: "gull", name: "番犬カモメ", desc: "針に突進する安い魚へ、自動で小石を落とす", max: 2 },
-  { id: "recycle", name: "もったいない精神", desc: "損する魚を釣っても、エサが針に残る", max: 1 },
+  { id: "gull", name: "番犬カモメ", desc: "カモメも見張りに加わって、安い魚に小石を落とす", max: 2 },
+  { id: "recycle", name: "もったいない精神", desc: "損する魚を釣っても、30%の確率でエサが針に残る", max: 1 },
   { id: "combo", name: "コンボ名人", desc: "コンボ倍率の上限 ×2.0 → ×3.0", max: 1 },
+  { id: "dogfast", name: "犬の早投げ", desc: "相棒の犬のリキャスト -20%", max: 3 },
+  { id: "dogmulti", name: "犬の連投", desc: "犬が一度にねらう魚 +1", max: 2 },
+  { id: "dogbig", name: "犬の大きな石", desc: "犬の小石の当たる範囲 +40%", max: 2 },
+  { id: "learn", name: "学び上手", desc: "もらえる経験値 +30%", max: 2 },
 ];
 const MODS = [
   { name: "おだやかな海", rate: [1, 1, 1, 1, 1], spd: 1, val: 1 },
@@ -136,17 +163,48 @@ const MODS = [
   { name: "市場が高値！", rate: [1, 1, 1, 1, 1], spd: 1, val: 1.3 },
 ];
 const WAVE_SEC = 35;
+// 海域：レベルが上がると新しい海へ。魚が速く・安い魚が多く・ノルマが高くなる
+const AREAS = [
+  { name: "おだやかな入り江", lv: 1, spd: 1, cheap: 1, quota: 1, sky: ["#6cc8f5", "#ffe6b0"], sun: "#fff4c2", isle: "#7fb6a3", sea: ["#2cb5dc", "#136fa3", "#06294d"] },
+  { name: "沖の潮目", lv: 5, spd: 1.12, cheap: 1.4, quota: 1.15, sky: ["#4fb0ea", "#d8f0ff"], sun: "#ffffff", isle: null, sea: ["#1f9fc9", "#0f5f93", "#04203f"] },
+  { name: "夕暮れの外洋", lv: 10, spd: 1.25, cheap: 1.8, quota: 1.3, sky: ["#5b4a9e", "#ff9a6b"], sun: "#ffd27a", isle: "#6a4f7a", sea: ["#3a7fb0", "#1a4677", "#081a3a"] },
+  { name: "嵐の海", lv: 15, spd: 1.4, cheap: 2.2, quota: 1.5, sky: ["#4a5560", "#8a949c"], sun: null, isle: null, sea: ["#3d7f8f", "#1d4a5e", "#06202c"], rain: 1 },
+  { name: "星降る深海", lv: 20, spd: 1.55, cheap: 2.6, quota: 1.7, sky: ["#0b1240", "#3a2a6a"], sun: "#f4f0ff", isle: null, sea: ["#1b3f7a", "#0c2350", "#020a20"], stars: 1 },
+];
+const areaIdx = () => (S ? AREAS.filter((a) => S.lv >= a.lv).length - 1 : 0);
+const ICON = { stone: "🪨", rapid: "⚡", spread: "💥", reel: "🎣", sinker: "⚓", cheap: "💰", eye: "👁️", wave: "🌊", slow: "🐢", sonar: "📡", tide: "⏳", lux: "💎", gull: "🐦", recycle: "♻️", combo: "🔥", dogfast: "🐕", dogmulti: "🐾", dogbig: "🧱", learn: "📖", ultup: "💪" };
+const ULT_NEED = 60, FEVER_SEC = 7;   // 必殺技ゲージと、大漁フィーバーの長さ
+// レベル：釣った金額と、追い払った魚が落とす「経験値の泡」で上がる。上がるたびに道具を1つ選ぶ
+const xpNeed = (lv) => Math.round(25 * lv ** 1.5);
+const BOAT_EVERY = 3;   // 3レベルごとに船と竿が進化
+const BOATS = [
+  { boat: "木の小舟", rod: "竹の竿" },
+  { boat: "青いボート", rod: "カーボン竿" },
+  { boat: "小さな漁船", rod: "リール竿" },
+  { boat: "クルーザー", rod: "金の竿" },
+  { boat: "帆船マリエル号", rod: "虹の竿" },
+];
+const HULL = [
+  { l: 70, r: 60, d: 22, col: "#a0522d", rim: "#c9733f" },
+  { l: 82, r: 70, d: 22, col: "#2d7fc1", rim: "#f4f4f4", band: "#ffffff" },
+  { l: 88, r: 76, d: 24, col: "#c8372d", rim: "#f4f4f4", top: "#fafafa" },
+  { l: 94, r: 84, d: 24, col: "#fdfdfd", rim: "#1f3b66", band: "#1f3b66", bow: 1 },
+  { l: 100, r: 88, d: 28, col: "#7a4a24", rim: "#d4a017", band: "#d4a017", bow: 1 },
+];
+const ROD = ["#5a3a1a", "#1f4e8c", "#2a2a2a", "#d4a017", null];
 const quota = (n) => Math.round(50 * n ** 1.35 / 5) * 5;
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage");
 let W = 0, H = 0, SURF = 0, BOT = 0, CX = 0, dpr = 1;
 
 let S, wave, fish = [], shots = [], parts = [], pops = [], hook, sel = 0, t = 0, shake = 0, cool = [0, 0, 0], slowT = 0, sonarT = 0, gullT = 0, mode = "title";
-let clouds = [], gulls = [], weeds = [];
+let feverT = 0, clouds = [], gulls = [], weeds = [], gems = [], aim = null, guardT = 0, dogT = 0, dogReady = 0, lvFlash = 0, pendingLv = 0;
 const P = (id) => (S && S.perks[id]) || 0;
 const rand = (a, b) => a + Math.random() * (b - a);
 const depthY = (d) => SURF + 24 + d * (BOT - SURF - 48);
-const tip = () => ({ x: CX + 78, y: SURF - 58 + Math.sin(t * 1.6) * 3 });
+const boatSt = () => (S ? Math.min(BOATS.length - 1, Math.floor((S.lv - 1) / BOAT_EVERY)) : 0);
+const tip = () => { const st = boatSt(); return { x: CX + 78 + st * 5, y: SURF - 58 - st * 3 + Math.sin(t * 1.6) * 3 }; };
+const guardLv = () => ({ every: 1.1 * .8 ** P("dogfast"), n: 1 + P("dogmulti"), range: 280 });
 const cost = (i) => Math.round(BAIT[i].cost * (1 - .2 * P("cheap")));
 const value = (tp) => Math.round(tp.val * (tp.val >= 55 ? 1 + .25 * P("lux") : 1) * (wave ? wave.mod.val : 1));
 const comboMul = () => Math.min(P("combo") ? 3 : 2, 1 + S.combo * .1);
@@ -180,7 +238,8 @@ function bubble(x, y) { parts.push({ x, y, vx: rand(-10, 10), vy: rand(-60, -30)
 
 // ---- 航海の流れ ----
 function startRun() {
-  S = { money: 50, score: 0, wave: 0, combo: 0, maxCombo: 0, caught: 0, bestFish: null, perks: {} };
+  S = { money: 50, score: 0, wave: 0, combo: 0, maxCombo: 0, caught: 0, bestFish: null, perks: {}, xp: 0, lv: 1, shoo: 0 };
+  gems = []; pendingLv = 0; guardT = 0; feverT = 0; S.ult = 0;
   hook = { y: 0, state: "idle", bait: null, fish: null };
   cool = [0, 0, 0]; slowT = sonarT = 0;
   nextWave();
@@ -188,47 +247,49 @@ function startRun() {
 function nextWave() {
   S.wave++;
   const mod = S.wave === 1 ? MODS[0] : MODS[Math.floor(Math.random() * MODS.length)];
-  wave = { t: WAVE_SEC + 6 * P("tide"), earn: 0, quota: quota(S.wave), mod };
-  shots = []; pops = [];
-  fish = fish.filter((f) => !f.hooked);
-  if (hook.state !== "idle") { hook.state = "idle"; hook.fish = null; }
+  wave = { t: WAVE_SEC + 6 * P("tide"), earn: 0, quota: Math.round(quota(S.wave) * AREAS[areaIdx()].quota / 5) * 5, mod };
+  if (S.wave === 1) { shots = []; pops = []; aim = null; fish = fish.filter((f) => !f.hooked); }
   mode = "play"; $("over").hidden = true;
   toast(`潮 ${S.wave} ・ ノルマ ${wave.quota}G ・ ${mod.name}`);
   ui();
 }
 function endWave() {
   if (hook.fish) land();
-  if (wave.earn >= wave.quota) showPerks();
+  if (wave.earn >= wave.quota) { pop(W / 2, SURF + 60, `潮 ${S.wave} クリア！`, "#7dffb0", 30); nextWave(); }
   else gameOver(`ノルマに ${wave.quota - wave.earn}G 足りませんでした`);
 }
 function showPerks() {
-  mode = "perk";
+  mode = "perk"; aim = null;
   const pool = PERKS.filter((p) => P(p.id) < p.max);
   const pick = [];
   while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   const panel = $("panel"); panel.replaceChildren();
-  panel.append(h("h2", `潮 ${S.wave} クリア！`), h("p", `この潮で ${wave.earn}G 釣りました。次はノルマ ${quota(S.wave + 1)}G。道具を1つ選んでください`));
+  panel.append(h("h2", `レベル ${S.lv}！`), h("p", "道具を1つ選んでください（キーボードの 1〜3 でも選べます）"));
+  if (!pick.length) { S.money += 50; pendingLv = Math.max(0, pendingLv - 1); mode = "play"; toast("道具はぜんぶそろっています。50G もらいました"); ui(); return; }
   const cards = h("div", ""); cards.className = "cards";
   pick.forEach((p) => {
     const c = document.createElement("button"); c.className = "card"; c.type = "button";
-    c.append(h("b", p.name), h("small", p.desc), h("em", p.max > 1 ? `持っている数 ${P(p.id)} / ${p.max}` : "1回だけ"));
-    c.onclick = () => { S.perks[p.id] = P(p.id) + 1; nextWave(); };
+    const k = h("kbd", String(cards.children.length + 1));
+    const nm = h("b", ""); const ic = h("span", ICON[p.id] || ""); ic.className = "ic"; nm.append(ic, document.createTextNode(p.name));
+    c.append(k, nm, h("small", p.desc), h("em", p.max > 1 ? `持っている数 ${P(p.id)} / ${p.max}` : "1回だけ"));
+    c.onclick = () => { S.perks[p.id] = P(p.id) + 1; pendingLv = Math.max(0, pendingLv - 1); mode = "play"; $("over").hidden = true; ui(); };
     cards.append(c);
   });
   panel.append(cards);
   $("over").hidden = false;
 }
 function gameOver(reason) {
-  mode = "result";
+  mode = "result"; aim = null;
   const s = S.score, best = localBest();
   if (s > best) saveLocalBest(s);
   submitScore(s, S.wave);
   const panel = $("panel"); panel.replaceChildren();
   panel.append(h("h2", "航海おわり"), h("p", reason));
   const st = h("div", ""); st.className = "stats";
-  [["スコア", s.toLocaleString()], ["たどり着いた潮", S.wave], ["釣った数", S.caught], ["最大コンボ", S.maxCombo]].forEach(([k, v]) => { const d = h("div", k); d.append(h("b", String(v))); st.append(d); });
+  [["スコア", s.toLocaleString()], ["たどり着いた潮", S.wave], ["釣った数", S.caught], ["追い払った数", S.shoo], ["最大コンボ", S.maxCombo], ["レベル", S.lv]].forEach(([k, v]) => { const d = h("div", k); d.append(h("b", String(v))); st.append(d); });
   panel.append(st);
   if (S.bestFish) panel.append(h("p", `いちばんの大物：${S.bestFish.name}（${S.bestFish.v}G）`));
+  panel.append(h("p", `海域：${AREAS[areaIdx()].name}　船：${BOATS[boatSt()].boat}　竿：${BOATS[boatSt()].rod}`));
   panel.append(h("p", s > best ? "自己ベスト更新！" : `自己ベスト ${Math.max(best, s).toLocaleString()}`));
   panel.append(boardEl());
   const b = h("button", "もう一度出航"); b.className = "b go"; b.style.width = "100%"; b.onclick = startRun;
@@ -240,8 +301,10 @@ function titleScreen() {
   const panel = $("panel"); panel.replaceChildren();
   panel.append(h("h2", "ガッつき釣り"));
   const ul = h("ul", ""); ul.className = "rules";
-  ["魚はありえない勢いで食いつきます。安い魚ほど速い！", "海をタップして小石を投げ、ほしくない魚を追い払おう", "潮（35秒）ごとのノルマを越えたら、道具を1つ選べます", "いちばん安い魚はエサ代より安い。高い魚には高いエサが必要", "スペース：投げる／止める／巻く　1〜4：エサ　Q W E：スキル"].forEach((s) => ul.append(h("li", s)));
-  panel.append(ul, boardEl());
+  ["魚はありえない勢いで食いつきます。安い魚ほど速い！", "海をタップして小石を投げ、ほしくない魚を追い払おう。押しっぱなしで連射", "針に突進する安い魚は、相棒の犬も追い払ってくれます", "釣った金額と、追い払った魚が落とす泡が経験値。レベルが上がるたびに道具を1つ選べて、3レベルごとに船と竿が進化", "潮（35秒）ごとのノルマを越えると、止まらずに次の潮へ。ノルマに届かなかったら航海おわり", "レベル5ごとに新しい海域へ。魚が速く、安い魚が多く、ノルマも高くなる", "いちばん安い魚はエサ代より安い。高い魚には高いエサが必要", "スキルは自動で発動。必殺技ゲージがたまったら「必殺技」で大漁フィーバー！", "スペース：投げる／止める／巻く　1〜4：エサ　R：必殺技"].forEach((s) => ul.append(h("li", s)));
+  panel.append(ul);
+  const bb = bestBoat(); if (bb > 0) panel.append(h("p", `これまでの最高の船：${BOATS[bb].boat}`));
+  panel.append(boardEl());
   const back = document.createElement("p"); back.className = "note";
   const a = document.createElement("a"); a.href = "index.html"; a.textContent = "← マリエルの絵の研究室へ"; a.style.color = "inherit";
   back.append(a, document.createTextNode("　作ったのは、よくボーノの AI アシスタント・マリエルです。アクセス数を数えるために Cloudflare Web Analytics を使っています（Cookie は使いません）"));
@@ -256,6 +319,8 @@ function h(tag, text) { const e = document.createElement(tag); if (text !== unde
 let db = null, userApi = null, uid = null, board = null, boardMsg = "ランキングを読みこみ中…";
 function localBest() { try { return +localStorage.getItem("gatsuki_best") || 0; } catch { return 0; } }
 function saveLocalBest(v) { try { localStorage.setItem("gatsuki_best", String(v)); } catch {} }
+function bestBoat() { try { return +localStorage.getItem("gatsuki_boat") || 0; } catch { return 0; } }
+function saveBestBoat(v) { try { if (v > bestBoat()) localStorage.setItem("gatsuki_boat", String(v)); } catch {} }
 (async () => {
   try {
     if (!window.claude?.use) throw 0;
@@ -334,33 +399,64 @@ function useSkill(i) {
     for (let a = 0; a < 24; a++) parts.push({ x: hx, y: hy, vx: Math.cos(a / 24 * 6.28) * 320, vy: Math.sin(a / 24 * 6.28) * 320, g: 0, life: .5, r: 4, col: "rgba(255,255,255,.9)" });
     shake = 6;
   }
-  if (i === 1) slowT = 5;
-  if (i === 2) sonarT = 6;
-  toast(sk.name + "！");
+  if (i === 1) slowT = 3;
+  if (i === 2) sonarT = 3;
+  pop(hx, Math.max(SURF + 30, hy - 40), sk.name + "！", "#bfe9ff", 16);
+}
+function addUlt(n) {
+  if (!S || feverT > 0) return;
+  const was = S.ult >= ULT_NEED;
+  S.ult = Math.min(ULT_NEED, S.ult + n * (1 + .35 * P("ultup")));
+  if (!was && S.ult >= ULT_NEED) toast("必殺技ゲージ MAX！ R キーか「必殺技」で発動");
+}
+function launch(f, fromX) {
+  const dx = Math.sign(f.x - fromX) || (Math.random() < .5 ? -1 : 1);
+  f.fly = 1.4; f.spin = 0; f.rush = false; f.vx = dx * rand(260, 460); f.vy = rand(-820, -600);
+}
+function useUlt() {
+  if (mode !== "play" || !S || S.ult < ULT_NEED || feverT > 0) return;
+  S.ult = 0; feverT = FEVER_SEC;
+  const hx = tip().x; let n = 0;
+  for (const f of fish) if (!f.hooked && !f.fly && f.tp.val <= 14) { launch(f, hx); gems.push({ x: f.x, y: f.y, v: 60, xp: 1 }); n++; }
+  S.shoo += n;
+  for (let a = 0; a < 48; a++) parts.push({ x: hx, y: SURF + 60, vx: Math.cos(a / 48 * 6.28) * rand(300, 520), vy: Math.sin(a / 48 * 6.28) * rand(300, 520), g: 0, life: .7, r: rand(3, 6), col: ["#ffe27a", "#ff6b4a", "#7dffb0", "#ffffff"][a % 4] });
+  shake = 14; lvFlash = 1.2; guardT = 0;
+  pop(W / 2, SURF + 70, "大漁フィーバー！", "#ffe27a", 34);
+  if (n) pop(W / 2, SURF + 106, `${n}匹まとめてポーン！`, "#fff", 18);
+  ui();
 }
 function scare(f, x, s) { f.scared = s; f.dir = Math.sign(f.x - x) || 1; f.rush = false; }
-function fire(tx, ty) {
-  const sx = CX - 30, sy = SURF - 40;
-  const n = P("spread") ? 3 : 1;
+function fire(tx, ty, guard) {
+  const sx = guard ? CX + 38 : CX - 30, sy = SURF - 40;
+  const n = !guard && P("spread") ? 3 : 1;
   for (let k = 0; k < n; k++) {
     const a = (k - (n - 1) / 2) * .16, dx = tx - sx, dy = ty - sy;
     const x = sx + dx * Math.cos(a) - dy * Math.sin(a), y = sy + dx * Math.sin(a) + dy * Math.cos(a);
-    shots.push({ x: sx, y: sy, sx, sy, tx: x, ty: Math.max(SURF + 5, y), d: Math.hypot(x - sx, y - sy), k: 0, wet: false });
+    shots.push({ x: sx, y: sy, sx, sy, tx: x, ty: Math.max(SURF + 5, y), d: Math.hypot(x - sx, y - sy), k: 0, wet: false, guard: !!guard });
   }
+}
+// 押しっぱなし・なぞりで連射
+const ptr = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function tryFire() {
+  if (!aim || mode !== "play" || shots.cd > 0) return;
+  shots.cd = .22 * (1 - .35 * P("rapid"));
+  fire(aim.x, Math.max(SURF + 5, aim.y));
 }
 cv.addEventListener("pointerdown", (e) => {
   if (mode !== "play") return;
-  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (y < SURF || shots.cd > 0) return;
-  shots.cd = .22 * (1 - .35 * P("rapid"));
-  fire(x, y);
+  const p = ptr(e); if (p.y < SURF) return;
+  aim = p; try { cv.setPointerCapture(e.pointerId); } catch {}
+  tryFire();
 });
+cv.addEventListener("pointermove", (e) => { if (aim) aim = ptr(e); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => cv.addEventListener(n, () => (aim = null)));
 addEventListener("keydown", (e) => {
   if (e.code === "Space") e.preventDefault();
   if (e.repeat) return;
+  if (mode === "perk") { const c = document.querySelectorAll("#panel .card")[+e.key - 1]; if (c) c.click(); return; }
   if (e.code === "Space") cast();
   if (e.key >= "1" && e.key <= "4") selectBait(+e.key - 1);
-  const k = e.key.toUpperCase(); SKILLS.forEach((s, i) => { if (s.key === k) useSkill(i); });
+  if (e.key.toUpperCase() === "R") useUlt();
 });
 addEventListener("keyup", (e) => { if (e.code === "Space") e.preventDefault(); });
 document.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
@@ -369,17 +465,21 @@ function selectBait(i) { sel = i; ui(); }
 // ---- 更新 ----
 function update(dt) {
   shots.cd = (shots.cd || 0) - dt;
+  tryFire();
   cool = cool.map((c) => Math.max(0, c - dt)); slowT = Math.max(0, slowT - dt); sonarT = Math.max(0, sonarT - dt);
-  const sp = (slowT > 0 ? .3 : 1) * wave.mod.spd;
+  if (feverT > 0) { feverT = Math.max(0, feverT - dt); if (feverT === 0) toast("フィーバーおわり！"); }
+  const fever = feverT > 0;
+  const sp = (slowT > 0 ? .6 : 1) * wave.mod.spd * AREAS[areaIdx()].spd;
   const tp0 = tip(), hx = tp0.x;
   wave.t -= dt;
   if (wave.t <= 0) { wave.t = 0; endWave(); return; }
-  FISH.forEach((f, i) => { if (Math.random() < f.rate * wave.mod.rate[i] * dt * .6 * (W / 800 + .3) && fish.length < 32) spawn(f); });
-  if (hook.state === "idle") hook.y = tp0.y;
-  if (hook.state === "sink") { hook.y += 380 * (1 + .4 * P("sinker")) * dt; if (hook.y >= BOT - 14) { hook.y = BOT - 14; hook.state = "wait"; ui(); } }
+  const swarm = 1 + .18 * (S.wave - 1);   // 潮が進むほど魚が増える
+  FISH.forEach((f, i) => { if (Math.random() < f.rate * wave.mod.rate[i] * (i < 2 ? AREAS[areaIdx()].cheap : 1) * (fever && i >= 2 ? 3 : 1) * dt * .8 * swarm * (W / 800 + .3) && fish.length < 60) spawn(f); });
+  if (hook.state === "idle") { hook.y = tp0.y; if (fever && (hook.bait !== null || S.money >= cost(sel))) cast(); }
+  if (hook.state === "sink") { hook.y += 560 * (1 + .4 * P("sinker")) * (fever ? 2 : 1) * dt; if (hook.y >= BOT - 14) { hook.y = BOT - 14; hook.state = "wait"; ui(); } }
   if (hook.state === "reel") {
     const heavy = hook.fish ? hook.fish.tp.w * 2.5 : 0;
-    hook.y -= (700 - heavy) * (1 + .4 * P("reel")) * dt;
+    hook.y -= (950 - heavy) * (1 + .4 * P("reel")) * (fever ? 2.5 : 1) * dt;
     if (hook.y <= tp0.y) land();
   }
   if (hook.y > SURF && Math.random() < dt * 3) bubble(hx, hook.y);
@@ -387,10 +487,20 @@ function update(dt) {
   for (const f of fish) {
     const tp = f.tp; f.ph += dt * 3;
     if (f.hooked) { f.x = hx + Math.sin(t * 30) * 4; f.y = hook.y + tp.h * .4; continue; }
+    if (f.fly > 0) {   // 小石で吹っ飛んだ魚
+      const wasAir = f.y < SURF;
+      f.fly -= dt; f.spin += dt * 16 * (Math.sign(f.vx) || 1);
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.y < SURF) f.vy += 1500 * dt; else { f.vy -= 700 * dt; f.vx *= 1 - 1.2 * dt; }
+      if (wasAir && f.y >= SURF) { splash(f.x, SURF, 8); f.vy *= .3; f.fly = Math.min(f.fly, .3); }
+      if (f.y < SURF) f.fly = Math.max(f.fly, .05);
+      if (f.fly <= 0) { f.fly = 0; f.spin = 0; f.scared = 2.5; f.dir = Math.sign(f.vx) || 1; f.y = Math.max(SURF + 10, Math.min(BOT - 8, f.y)); f.by = Math.max(SURF + 30, Math.min(BOT - 20, f.y)); }
+      continue;
+    }
     const dx = hx - f.x, dy = hook.y - f.y, d = Math.hypot(dx, dy);
-    const wants = active && hook.bait !== null && hook.bait >= tp.need && !(sonarT > 0 && isLoss(tp));
+    const wants = active && hook.bait !== null && hook.bait >= tp.need;
     if (f.scared > 0) { f.scared -= dt; f.rush = false; f.x += f.dir * tp.spd * 1.2 * dt * sp; }
-    else if (wants && d < tp.range) {
+    else if (wants && d < tp.range * (sonarT > 0 && isLoss(tp) ? .4 : 1)) {
       f.rush = true;
       const v = tp.spd * (d < 130 ? 1.7 : 1) * sp;
       f.x += dx / d * v * dt; f.y += dy / d * v * dt;
@@ -400,12 +510,26 @@ function update(dt) {
     f.y = Math.max(SURF + 10, Math.min(BOT - 8, f.y));
   }
   fish = fish.filter((f) => f.hooked || (f.x > -160 && f.x < W + 160));
-  // 番犬カモメ
-  if (P("gull") && active) {
-    gullT -= dt;
-    if (gullT <= 0) {
-      const target = fish.filter((f) => f.rush && !f.hooked && isLoss(f.tp)).sort((a, b) => Math.hypot(a.x - hx, a.y - hook.y) - Math.hypot(b.x - hx, b.y - hook.y))[0];
-      if (target) { fire(target.x + target.dir * 20, target.y); gullT = P("gull") > 1 ? 1.2 : 2.2; }
+  // 相棒の犬（見張り）と番犬カモメ：針に向かってくる「損する魚」だけをねらう
+  const threats = () => fish.filter((f) => f.rush && !f.hooked && !f.fly && isLoss(f.tp)).sort((a, b) => Math.hypot(a.x - hx, a.y - hook.y) - Math.hypot(b.x - hx, b.y - hook.y));
+  const lead = (f, sx, sy) => {   // 魚の動きを先読みして投げる
+    const d = Math.hypot(hx - f.x, hook.y - f.y) || 1, v = f.tp.spd * (d < 130 ? 1.7 : 1) * sp;
+    const eta = Math.hypot(f.x - sx, f.y - sy) / 1500, m = Math.min(d * .8, v * eta);
+    return [f.x + (hx - f.x) / d * m, f.y + (hook.y - f.y) / d * m];
+  };
+  if (guardT > 0) { guardT -= dt; if (guardT <= 0) { guardT = 0; dogReady = .35; } }
+  if (active && hook.bait !== null) {
+    const g = guardLv();
+    if (guardT <= 0) {
+      const ts = threats().filter((f) => Math.hypot(f.x - hx, f.y - hook.y) < g.range).slice(0, g.n);
+      if (ts.length) { for (const f of ts) fire(...lead(f, CX + 38, SURF - 40), true); guardT = g.every * (fever ? .3 : 1); dogT = .25; }
+    }
+    if (P("gull")) {
+      gullT -= dt;
+      if (gullT <= 0) {
+        const f = threats()[0];
+        if (f) { fire(...lead(f, CX - 30, SURF - 40), true); gullT = P("gull") > 1 ? .9 : 1.6; }
+      }
     }
   }
   for (const s of shots) {
@@ -414,21 +538,48 @@ function update(dt) {
     if (!s.wet && s.y > SURF) { s.wet = true; splash(s.x, SURF, 6); }
     if (s.k >= 1) {
       s.done = true;
-      const R = 46 * (1 + .35 * P("stone")); let n = 0;
-      const hit = fish.filter((f) => !f.hooked && Math.hypot(f.x - s.tx, f.y - s.ty) < R + f.tp.w * .4);
+      const R = 46 * (1 + .35 * P("stone")) * (s.guard ? 1 + .4 * P("dogbig") : 1); let n = 0;
+      const hit = fish.filter((f) => !f.hooked && !f.fly && (!s.guard || isLoss(f.tp)) && Math.hypot(f.x - s.tx, f.y - s.ty) < R + f.tp.w * .4);
       // イワシは群れで逃げる：1匹に当たると、まわりのイワシもいっしょに散る
-      for (const f of hit.filter((f) => f.tp === FISH[0])) for (const o of fish) if (o.tp === FISH[0] && !o.hooked && !hit.includes(o) && Math.hypot(o.x - f.x, o.y - f.y) < 150) hit.push(o);
-      for (const f of hit) { scare(f, s.tx, f.tp === FISH[0] ? 3 : 2.2); n++; }
+      for (const f of hit.filter((f) => f.tp === FISH[0])) for (const o of fish) if (o.tp === FISH[0] && !o.hooked && !o.fly && !hit.includes(o) && Math.hypot(o.x - f.x, o.y - f.y) < 150) hit.push(o);
+      for (const f of hit) {
+        // 安い魚（イワシ・アジ）は、ポーンと吹っ飛ぶ
+        if (f.tp.val <= 14) { const dx = Math.sign(f.x - s.tx) || (Math.random() < .5 ? -1 : 1); f.fly = 1.4; f.spin = 0; f.rush = false; f.vx = dx * rand(260, 420); f.vy = rand(-760, -600); }
+        else scare(f, s.tx, 2.2);
+        n++;
+      }
+      S.shoo += n; addUlt(n);
+      for (const f of hit) gems.push({ x: f.x, y: f.y, v: 60, xp: f.tp === FISH[0] ? 1 : 2 });
       for (let i = 0; i < 8; i++) bubble(s.tx + rand(-10, 10), s.ty + rand(-10, 10));
-      if (n) pop(s.tx, s.ty - 14, n > 1 ? `しっ！×${n}` : "しっ！", "#fff", 15);
+      if (n >= 3) { const b = n * 2; S.score += b; shake = Math.max(shake, 4); pop(s.tx, s.ty - 16, `まとめて ×${n}！ +${b}`, "#ffe27a", 20); for (let i = 0; i < 14; i++) parts.push({ x: s.tx, y: s.ty, vx: rand(-220, 220), vy: rand(-220, 220), g: 0, life: .4, r: 3, col: "#ffe27a" }); }
+      else if (n) pop(s.tx, s.ty - 14, n > 1 ? `ポーン！×${n}` : "ポーン！", "#fff", 15);
     }
   }
   shots = Object.assign(shots.filter((s) => !s.done), { cd: shots.cd });
+  // スキルは条件がそろったら自動で発動
+  if (active && hook.bait !== null) {
+    const near = threats().filter((f) => Math.hypot(f.x - hx, f.y - hook.y) < 300).length;
+    const rushing = fish.filter((f) => f.rush && !f.hooked).length;
+    if (P("wave") && !cool[0] && near >= 3) useSkill(0);
+    if (P("slow") && !cool[1] && rushing >= 8) useSkill(1);
+    if (P("sonar") && !cool[2] && near >= 2) useSkill(2);
+  }
+  // 経験値の泡：船へ吸いこまれていく
+  const gx = CX, gy = SURF - 30;
+  for (const g of gems) {
+    g.v += 900 * dt; const dx = gx - g.x, dy = gy - g.y, d = Math.hypot(dx, dy) || 1;
+    g.x += dx / d * g.v * dt; g.y += dy / d * g.v * dt;
+    if (d < 18) { g.done = true; gainXp(g.xp); }
+  }
+  gems = gems.filter((g) => !g.done);
+  if (pendingLv > 0 && mode === "play") { showPerks(); return; }
   if (hook.state === "idle" && hook.bait === null && S.money < cost(0)) gameOver("エサを買うお金がなくなりました");
 }
 function bite(f) {
   f.hooked = true; hook.fish = f; f.loss = isLoss(f.tp); f.bait = hook.bait; hook.state = "reel";
-  hook.bait = f.loss && P("recycle") ? hook.bait : null;
+  const keep = f.loss && P("recycle") && Math.random() < .3;
+  hook.bait = keep ? hook.bait : null;
+  if (keep) pop(f.x, f.y - 40, "エサが残った！", "#bfe9ff", 14);
   shake = 7; splash(f.x, f.y, 10, "rgba(255,255,255,.8)");
   pop(f.x, f.y - 20, "ヒット！", "#ffe27a", 20);
   ui();
@@ -439,8 +590,10 @@ function land() {
   if (f) {
     fish = fish.filter((x) => x !== f);
     if (f.loss) S.combo = 0; else { S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); }
-    const v = Math.round(value(f.tp) * (f.loss ? 1 : comboMul()));
+    const v = Math.round(value(f.tp) * (f.loss ? 1 : comboMul()) * (feverT > 0 ? 2 : 1));
+    if (!f.loss) addUlt(3);
     S.money += v; S.score += v; wave.earn += v; S.caught++;
+    gainXp(v);
     if (!S.bestFish || v > S.bestFish.v) S.bestFish = { name: f.tp.name, v };
     splash(tp0.x, SURF, 12);
     pop(tp0.x, SURF - 70, `${f.tp.name} +${v}G`, f.loss ? "#ffb3b3" : "#7dffb0", v >= 180 ? 24 : 17);
@@ -450,21 +603,41 @@ function land() {
   ui();
 }
 
+function gainXp(v) {
+  S.xp += v * (1 + .3 * P("learn"));
+  while (S.xp >= xpNeed(S.lv)) {
+    S.xp -= xpNeed(S.lv);
+    const before = boatSt(), beforeA = areaIdx(); S.lv++; pendingLv++;
+    const st = boatSt(); cool = [0, 0, 0]; lvFlash = 1.2; shake = Math.max(shake, 5);
+    for (let i = 0; i < 30; i++) parts.push({ x: CX + rand(-80, 80), y: SURF - rand(0, 60), vx: rand(-80, 80), vy: rand(-260, -80), g: 300, life: rand(.6, 1.2), r: rand(2, 4), col: ["#ffe27a", "#ffffff", "#ff9a6b", "#7dffb0"][i % 4] });
+    if (st !== before) { saveBestBoat(st); toast(`Lv ${S.lv}！ 船が「${BOATS[st].boat}」、竿が「${BOATS[st].rod}」に進化！`); }
+    const ai = areaIdx();
+    if (ai !== beforeA) {
+      const msg = `新しい海域「${AREAS[ai].name}」へ！ 魚が速く、多くなります`;
+      st !== before ? setTimeout(() => toast(msg), 1800) : toast(msg);
+      pop(W / 2, SURF + 110, AREAS[ai].name, "#ffffff", 28);
+    }
+    pop(CX, SURF - 100, `Lv ${S.lv}！`, "#ffe27a", 26);
+  }
+}
+
 // ---- 描画 ----
 function draw() {
   ctx.save();
   if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake));
   let g = ctx.createLinearGradient(0, 0, 0, SURF);
-  g.addColorStop(0, "#6cc8f5"); g.addColorStop(1, "#ffe6b0");
+  const AR = AREAS[areaIdx()];
+  g.addColorStop(0, AR.sky[0]); g.addColorStop(1, AR.sky[1]);
   ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, SURF + 10);
-  ctx.fillStyle = "#fff4c2"; ctx.beginPath(); ctx.arc(W * .82, SURF * .35, 26, 0, 7); ctx.fill();
-  ctx.fillStyle = "#7fb6a3"; ctx.beginPath(); ctx.ellipse(W * .9, SURF, W * .16, 26, 0, Math.PI, 0); ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.92)";
+  if (AR.stars) { for (let i = 0; i < 40; i++) { ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 2 + i)); ctx.fillStyle = "#fff"; ctx.fillRect((i * 137) % W, (i * 61) % (SURF - 10), 2, 2); } ctx.globalAlpha = 1; }
+  if (AR.sun) { ctx.fillStyle = AR.sun; ctx.beginPath(); ctx.arc(W * .82, SURF * .35, 26, 0, 7); ctx.fill(); }
+  if (AR.isle) { ctx.fillStyle = AR.isle; ctx.beginPath(); ctx.ellipse(W * .9, SURF, W * .16, 26, 0, Math.PI, 0); ctx.fill(); }
+  ctx.fillStyle = AR.rain ? "rgba(120,130,140,.95)" : AR.stars ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.92)";
   for (const c of clouds) for (const [ox, oy, r] of [[0, 0, 16], [16, -6, 20], [34, 0, 15]]) { ctx.beginPath(); ctx.arc(c.x + ox * c.s, c.y + oy * c.s, r * c.s, 0, 7); ctx.fill(); }
   ctx.strokeStyle = "#3a4a5a"; ctx.lineWidth = 2;
   for (const gl of gulls) { const f = Math.sin(t * 8 + gl.x) * 4; ctx.beginPath(); ctx.moveTo(gl.x - 8, gl.y - f); ctx.quadraticCurveTo(gl.x - 3, gl.y - 6, gl.x, gl.y); ctx.quadraticCurveTo(gl.x + 3, gl.y - 6, gl.x + 8, gl.y - f); ctx.stroke(); }
   g = ctx.createLinearGradient(0, SURF, 0, H);
-  g.addColorStop(0, "#2cb5dc"); g.addColorStop(.45, "#136fa3"); g.addColorStop(1, "#06294d");
+  g.addColorStop(0, AR.sea[0]); g.addColorStop(.45, AR.sea[1]); g.addColorStop(1, AR.sea[2]);
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-10, H + 10);
   for (let x = -10; x <= W + 10; x += 10) ctx.lineTo(x, SURF + Math.sin(x * .03 + t * 2) * 3);
   ctx.lineTo(W + 10, H + 10); ctx.fill();
@@ -477,20 +650,23 @@ function draw() {
   ctx.lineWidth = 6; ctx.lineCap = "round";
   for (const w of weeds) { ctx.strokeStyle = w.c; ctx.beginPath(); ctx.moveTo(w.x, BOT + 6); ctx.quadraticCurveTo(w.x + Math.sin(t + w.x) * 14, BOT - w.h / 2, w.x + Math.sin(t * 1.3 + w.x) * 10, BOT - w.h); ctx.stroke(); }
   for (const f of fish) drawFish(f);
-  const bob = Math.sin(t * 1.6) * 3, tp0 = tip();
-  ctx.fillStyle = "#a0522d"; ctx.beginPath(); ctx.moveTo(CX - 70, SURF - 14 + bob); ctx.lineTo(CX + 60, SURF - 14 + bob); ctx.lineTo(CX + 44, SURF + 8 + bob); ctx.lineTo(CX - 56, SURF + 8 + bob); ctx.fill();
-  ctx.fillStyle = "#c9733f"; ctx.fillRect(CX - 70, SURF - 18 + bob, 130, 6);
+  const bob = Math.sin(t * 1.6) * 3, tp0 = tip(), st = boatSt();
+  if (lvFlash > 0) { const gl = ctx.createRadialGradient(CX, SURF - 30, 10, CX, SURF - 30, 180); gl.addColorStop(0, `rgba(255,226,122,${.55 * lvFlash / 1.2})`); gl.addColorStop(1, "rgba(255,226,122,0)"); ctx.fillStyle = gl; ctx.fillRect(CX - 180, SURF - 210, 360, 360); }
+  drawBoat(st, bob);
   ctx.fillStyle = "#ff6b4a"; ctx.beginPath(); ctx.roundRect(CX - 14, SURF - 50 + bob, 26, 34, 8); ctx.fill();
   ctx.fillStyle = "#ffd9b8"; ctx.beginPath(); ctx.arc(CX, SURF - 60 + bob, 12, 0, 7); ctx.fill();
   ctx.fillStyle = "#f4d03f"; ctx.beginPath(); ctx.ellipse(CX, SURF - 70 + bob, 18, 5, 0, 0, 7); ctx.fill(); ctx.fillRect(CX - 9, SURF - 82 + bob, 18, 12);
   ctx.fillStyle = "#3a2817"; ctx.beginPath(); ctx.arc(CX + 5, SURF - 61 + bob, 1.8, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(CX + 10, SURF - 36 + bob); ctx.lineTo(tp0.x, tp0.y); ctx.stroke();
+  drawDog(bob);
+  drawDogSkill(bob);
+  drawRod(st, bob, tp0);
   if (hook) {
     ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tp0.x, tp0.y); ctx.lineTo(tp0.x, hook.y); ctx.stroke();
     if (hook.bait !== null) { ctx.fillStyle = BAIT[hook.bait].col; ctx.beginPath(); ctx.arc(tp0.x, hook.y + 4, 5, 0, 7); ctx.fill(); }
     ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp0.x - 4, hook.y + 2, 4, 0, Math.PI); ctx.stroke();
     if (sonarT > 0 && hook.y > SURF) { ctx.strokeStyle = `rgba(120,255,200,${.4 + Math.sin(t * 10) * .2})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp0.x, hook.y, 60 + (t * 80) % 40, 0, 7); ctx.stroke(); }
   }
+  for (const g of gems) { ctx.fillStyle = "rgba(125,255,176,.9)"; ctx.beginPath(); ctx.arc(g.x, g.y, g.xp > 1 ? 4.5 : 3.5, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(g.x - 1, g.y - 1, 1.3, 0, 7); ctx.fill(); }
   ctx.fillStyle = "#e9e2d0"; for (const s of shots) { ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill(); }
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1; ctx.textAlign = "center";
@@ -500,14 +676,112 @@ function draw() {
     const txt = `${S.combo} コンボ ×${comboMul().toFixed(1)}`; ctx.strokeText(txt, CX - 150, SURF - 60); ctx.fillStyle = "#ffe27a"; ctx.fillText(txt, CX - 150, SURF - 60);
   }
   ctx.globalAlpha = 1; ctx.textAlign = "left";
+  if (AR.rain) { ctx.strokeStyle = "rgba(220,235,245,.45)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 97 + t * 260) % (W + 40) - 20, y = (i * 53 + t * 900) % H; ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); } ctx.stroke(); }
   if (slowT > 0) { ctx.fillStyle = "rgba(150,120,255,.12)"; ctx.fillRect(0, SURF, W, H); }
+  if (feverT > 0) {
+    ctx.fillStyle = `rgba(255,210,63,${.08 + Math.sin(t * 8) * .04})`; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center"; ctx.font = "800 24px 'M PLUS Rounded 1c',sans-serif"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(20,40,60,.85)";
+    const txt = `大漁フィーバー ${feverT.toFixed(1)}  釣果×2`; ctx.strokeText(txt, W / 2, SURF + 34); ctx.fillStyle = `hsl(${(t * 200) % 360},100%,72%)`; ctx.fillText(txt, W / 2, SURF + 34);
+    ctx.textAlign = "left";
+  }
   ctx.restore();
+}
+function hullPath(hl, deck) {
+  ctx.beginPath(); ctx.moveTo(CX - hl.l, deck); ctx.lineTo(CX + hl.r, deck);
+  if (hl.bow) ctx.lineTo(CX + hl.r + 16, deck - 8);
+  ctx.lineTo(CX + hl.r - 16, deck + hl.d); ctx.lineTo(CX - hl.l + 14, deck + hl.d); ctx.closePath();
+}
+function drawBoat(st, bob) {
+  const hl = HULL[st], deck = SURF - 14 + bob;
+  if (st === 4) {   // 帆船：マストと帆（骨のマーク）
+    const mx = CX - 44, top = Math.max(8, deck - Math.min(150, SURF - 14));
+    const mid = (top + deck) / 2, sway = Math.sin(t * 2) * 4;
+    ctx.fillStyle = "#fffaf0";
+    ctx.beginPath(); ctx.moveTo(mx - 3, top + 10); ctx.quadraticCurveTo(mx - 60 + sway, mid, mx - 3, deck - 8); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(mx + 3, top + 16); ctx.quadraticCurveTo(mx + 34 + sway, mid + 6, mx + 3, deck - 10); ctx.fill();
+    ctx.fillStyle = "#e8553a"; const bx = mx - 22, by = mid;
+    ctx.fillRect(bx - 8, by - 2.5, 16, 5); for (const [ox, oy] of [[-8, -2.5], [-8, 2.5], [8, -2.5], [8, 2.5]]) { ctx.beginPath(); ctx.arc(bx + ox, by + oy, 3.2, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "#6b4423"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(mx, deck); ctx.lineTo(mx, top); ctx.stroke();
+    ctx.fillStyle = "#e8553a"; ctx.beginPath(); ctx.moveTo(mx, top); ctx.lineTo(mx + 20, top + 5 + Math.sin(t * 6) * 3); ctx.lineTo(mx, top + 10); ctx.fill();
+  }
+  if (st === 2) {   // 漁船：操舵室とアンテナ
+    ctx.fillStyle = "#f4f4f4"; ctx.fillRect(CX - 66, deck - 38, 40, 38);
+    ctx.fillStyle = "#c8372d"; ctx.fillRect(CX - 70, deck - 43, 48, 6);
+    ctx.fillStyle = "#9fd8f0"; ctx.fillRect(CX - 60, deck - 30, 12, 11); ctx.fillRect(CX - 44, deck - 30, 12, 11);
+    ctx.strokeStyle = "#555"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CX - 34, deck - 43); ctx.lineTo(CX - 34, deck - 68); ctx.stroke();
+    ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.moveTo(CX - 34, deck - 68); ctx.lineTo(CX - 18, deck - 64 + Math.sin(t * 6) * 2); ctx.lineTo(CX - 34, deck - 60); ctx.fill();
+  }
+  if (st === 3) {   // クルーザー：操縦席とレーダー
+    ctx.fillStyle = "#fdfdfd"; ctx.beginPath(); ctx.moveTo(CX - 84, deck); ctx.lineTo(CX - 76, deck - 30); ctx.lineTo(CX - 36, deck - 30); ctx.lineTo(CX - 22, deck); ctx.fill();
+    ctx.fillStyle = "#24384f"; ctx.beginPath(); ctx.moveTo(CX - 72, deck - 25); ctx.lineTo(CX - 40, deck - 25); ctx.lineTo(CX - 31, deck - 8); ctx.lineTo(CX - 76, deck - 8); ctx.fill();
+    ctx.strokeStyle = "#888"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CX - 56, deck - 30); ctx.lineTo(CX - 56, deck - 40); ctx.stroke();
+    ctx.fillStyle = "#d0d6dc"; ctx.beginPath(); ctx.ellipse(CX - 56, deck - 42, Math.max(1, 13 * Math.abs(Math.sin(t * 3))), 3, 0, 0, 7); ctx.fill();
+  }
+  if (st === 1) { ctx.fillStyle = "#555"; ctx.beginPath(); ctx.roundRect(CX - hl.l - 10, deck - 6, 12, 24, 3); ctx.fill(); }   // 船外機
+  ctx.fillStyle = hl.col; hullPath(hl, deck); ctx.fill();
+  ctx.save(); hullPath(hl, deck); ctx.clip();
+  if (hl.top) { ctx.fillStyle = hl.top; ctx.fillRect(CX - hl.l - 20, deck - 10, hl.l + hl.r + 60, 18); }
+  if (hl.band) { ctx.fillStyle = hl.band; ctx.fillRect(CX - hl.l - 20, deck + 10, hl.l + hl.r + 60, 3); }
+  ctx.restore();
+  ctx.fillStyle = hl.rim; ctx.fillRect(CX - hl.l, deck - 4, hl.l + hl.r, 6);
+  if (st === 4) {   // へさきのランタン
+    const lx = CX + hl.r + 6, ly = deck - 22;
+    const gl = ctx.createRadialGradient(lx, ly, 2, lx, ly, 30); gl.addColorStop(0, "rgba(255,220,120,.8)"); gl.addColorStop(1, "rgba(255,220,120,0)");
+    ctx.fillStyle = gl; ctx.fillRect(lx - 30, ly - 30, 60, 60);
+    ctx.strokeStyle = "#6b4423"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, deck - 4); ctx.lineTo(lx, ly + 5); ctx.stroke();
+    ctx.fillStyle = "#ffd27a"; ctx.beginPath(); ctx.roundRect(lx - 4, ly - 6, 8, 11, 2); ctx.fill();
+  }
+}
+function drawDog(bob) {   // 相棒の犬（見張り番）
+  const x = CX + 38, y = SURF - 22 + bob, up = dogT > 0 ? -4 : 0;
+  ctx.fillStyle = "#e0a84a";
+  ctx.beginPath(); ctx.ellipse(x - 4, y, 11, 7, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x - 14, y - 3); ctx.rotate(-.6 + Math.sin(t * (dogT > 0 ? 30 : 8)) * .4);
+  ctx.beginPath(); ctx.ellipse(-5, 0, 6, 2.5, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x + 6, y - 10 + up, 7.5, 0, 7); ctx.fill();
+  ctx.fillStyle = "#b87a2e"; ctx.beginPath(); ctx.ellipse(x + 1, y - 7 + up, 3.2, 6, .3, 0, 7); ctx.fill();
+  ctx.fillStyle = "#3a2817"; ctx.beginPath(); ctx.arc(x + 9, y - 12 + up, 1.6, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 13.5, y - 9 + up, 1.8, 0, 7); ctx.fill();
+}
+// 相棒の犬のスキルアイコン（MMO のスキルのように、時計回りに影が減っていく）
+function drawDogSkill(bob) {
+  if (!S || mode === "title") return;
+  const x = CX + 44, y = SURF - 78 + bob, r = 15, g = guardLv();
+  const left = Math.max(0, guardT) / g.every;
+  ctx.save();
+  ctx.fillStyle = "#3a2817"; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.fill();
+  ctx.fillStyle = left > 0 ? "#8a6a3a" : "#e0a84a"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff7e8";   // 肉球
+  ctx.beginPath(); ctx.ellipse(x, y + 3, 5.5, 4.5, 0, 0, 7); ctx.fill();
+  for (const [ox, oy] of [[-6, -3], [-2, -7], [2, -7], [6, -3]]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, 2.2, 0, 7); ctx.fill(); }
+  if (left > 0) {
+    ctx.fillStyle = "rgba(20,12,4,.6)"; ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.closePath(); ctx.fill();
+    ctx.font = "800 12px 'M PLUS Rounded 1c',sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "#3a2817";
+    const txt = guardT.toFixed(1); ctx.strokeText(txt, x, y + 4); ctx.fillStyle = "#fff"; ctx.fillText(txt, x, y + 4);
+  } else {
+    const pulse = .5 + Math.sin(t * 6) * .5;
+    ctx.strokeStyle = `rgba(255,226,122,${.5 + pulse * .5})`; ctx.lineWidth = 2.5 + dogReady * 10;
+    ctx.beginPath(); ctx.arc(x, y, r + 3 + dogReady * 14, 0, 7); ctx.stroke();
+  }
+  ctx.font = "800 10px 'M PLUS Rounded 1c',sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,40,60,.8)";
+  const lab = left > 0 ? "相棒" : "OK!"; ctx.strokeText(lab, x, y - r - 6); ctx.fillStyle = left > 0 ? "#fff" : "#ffe27a"; ctx.fillText(lab, x, y - r - 6);
+  ctx.restore();
+}
+function drawRod(st, bob, tp0) {
+  const bx = CX + 10, by = SURF - 36 + bob;
+  if (st === 4) { const g = ctx.createLinearGradient(bx, by, tp0.x, tp0.y); ["#ff5a5f", "#ffd23f", "#3fae6a", "#1785b3", "#8a63ff"].forEach((c, i) => g.addColorStop(i / 4, c)); ctx.strokeStyle = g; }
+  else ctx.strokeStyle = ROD[st];
+  ctx.lineWidth = st >= 2 ? 3.5 : 3; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tp0.x, tp0.y); ctx.stroke();
+  if (st === 0) { ctx.fillStyle = "#3a2410"; for (const k of [.3, .55, .8]) { ctx.beginPath(); ctx.arc(bx + (tp0.x - bx) * k, by + (tp0.y - by) * k, 2, 0, 7); ctx.fill(); } }
+  if (st >= 1) { ctx.fillStyle = st >= 3 ? "#ffe9a8" : "#cfd6dc"; ctx.beginPath(); ctx.arc(bx + 8, by - 2, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = "#555"; ctx.beginPath(); ctx.arc(bx + 8, by - 2, 1.6, 0, 7); ctx.fill(); }
 }
 function drawFish(f) {
   const tp = f.tp, w = tp.w, hh = tp.h;
   const dim = P("eye") && hook && hook.bait !== null && hook.bait < tp.need;
   ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.dir, 1);
   if (f.hooked) ctx.rotate(Math.sin(t * 30) * .3 - .9);
+  if (f.fly) ctx.rotate(f.spin);
   ctx.globalAlpha = dim ? .5 : 1;
   const wag = Math.sin(f.ph * (f.rush ? 4 : 1.5)) * hh * .35;
   ctx.fillStyle = tp.col;
@@ -532,7 +806,7 @@ function drawFish(f) {
 // ---- 画面の部品 ----
 $("baits").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) selectBait(+b.dataset.i); });
 $("cast").onclick = cast;
-SKILLS.forEach((s, i) => ($("sk" + i).onclick = () => useSkill(i)));
+$("ult").onclick = useUlt;
 function ui() {
   if (!S) return;
   $("wave").textContent = "潮 " + S.wave;
@@ -541,8 +815,13 @@ function ui() {
   $("qbar").classList.toggle("done", wave.earn >= wave.quota);
   $("money").textContent = S.money + "G";
   $("score").textContent = S.score.toLocaleString();
-  const owned = PERKS.filter((p) => P(p.id)).map((p) => p.name.replace(/（.）/, "") + (P(p.id) > 1 ? "×" + P(p.id) : ""));
-  $("perks").textContent = owned.length ? "道具：" + owned.join("・") : "";
+  $("lvn").textContent = "Lv " + S.lv;
+  $("xb").style.width = Math.min(100, S.xp / xpNeed(S.lv) * 100) + "%";
+  $("boatn").textContent = BOATS[boatSt()].boat;
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const pk = PERKS.filter((p) => P(p.id)).map((p) => `<span class="pk" tabindex="0" data-tip="${esc(p.name + "：" + p.desc + (p.max > 1 ? `（${P(p.id)} / ${p.max}）` : ""))}">${ICON[p.id] || "？"}${P(p.id) > 1 ? `<sup>${P(p.id)}</sup>` : ""}</span>`).join("");
+  const html = pk ? `<span class="pks">道具 ${pk}</span>` : "";
+  if ($("perks").dataset.h !== html) { $("perks").innerHTML = html; $("perks").dataset.h = html; }
   $("baits").innerHTML = BAIT.map((b, i) => `<button class="b${i === sel ? " sel" : ""}" data-i="${i}">${b.name}<small>${cost(i)}G</small></button>`).join("");
   const lab = { idle: hook.bait !== null && hook.bait === sel ? `投げる<small>${BAIT[hook.bait].name}が付いたまま</small>` : `投げる<small>${BAIT[sel].name} ${cost(sel)}G</small>`, sink: "止める<small>この深さで待つ</small>", wait: "巻き上げる<small>エサは残る</small>", reel: "巻き上げ中…" };
   $("cast").innerHTML = lab[hook.state]; $("cast").disabled = hook.state === "reel";
@@ -550,14 +829,23 @@ function ui() {
 function skillUi() {
   SKILLS.forEach((s, i) => {
     const b = $("sk" + i), open = !!P(s.perk);
-    b.disabled = !open || cool[i] > 0 || mode !== "play";
-    const txt = open ? `${s.name}<small>${cool[i] > 0 ? Math.ceil(cool[i]) + "秒" : s.key + "キー"}</small><i style="width:${(1 - cool[i] / s.cd) * 100}%"></i>` : `？？？<small>道具で解放</small>`;
+    b.disabled = true; b.style.opacity = open ? 1 : .45; b.style.cursor = "default";
+    const txt = open ? `${s.name}<small>${cool[i] > 0 ? "自動・" + Math.ceil(cool[i]) + "秒" : "自動・待機中"}</small><i style="width:${(1 - cool[i] / s.cd) * 100}%"></i>` : `？？？<small>道具で解放</small>`;
     if (b.dataset.t !== txt) { b.innerHTML = txt; b.dataset.t = txt; }
+    b.style.setProperty("--cd", open && cool[i] > 0 ? (cool[i] / s.cd * 360) + "deg" : "0deg");
   });
+  {
+    const u = $("ult"), full = !!S && S.ult >= ULT_NEED && feverT <= 0;
+    u.classList.toggle("full", full); u.disabled = !full || mode !== "play";
+    u.querySelector("i").style.width = (S ? (feverT > 0 ? feverT / FEVER_SEC : S.ult / ULT_NEED) * 100 : 0) + "%";
+    const lab = !S ? "必殺技" : feverT > 0 ? `フィーバー中 ${Math.ceil(feverT)}` : full ? "必殺技！(R)" : `必殺技 ${Math.floor(S.ult / ULT_NEED * 100)}%`;
+    const sp = u.querySelector("span"); if (sp.textContent !== lab) sp.textContent = lab;
+  }
   if (wave) { const tl = Math.ceil(wave.t); const el = $("time"); if (el.textContent !== String(tl)) el.textContent = tl; el.classList.toggle("hurry", wave.t < 6); }
 }
 function ambient(dt) {
-  t += dt; shake = Math.max(0, shake - dt * 20);
+  t += dt; shake = Math.max(0, shake - dt * 20); dogT = Math.max(0, dogT - dt); dogReady = Math.max(0, dogReady - dt); lvFlash = Math.max(0, lvFlash - dt);
+  if (boatSt() === 4 && hook && Math.random() < dt * 8) { const tp0 = tip(); parts.push({ x: tp0.x + rand(-6, 6), y: tp0.y + rand(-6, 6), vx: rand(-20, 20), vy: rand(-40, 0), g: 0, life: .6, r: 2, col: ["#ffe27a", "#ffffff", "#ff9a6b"][Math.floor(Math.random() * 3)] }); }
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt; if (p.bub && p.y < SURF) p.life = 0; }
   parts = parts.filter((p) => p.life > 0);
   for (const p of pops) { p.y -= 34 * dt; p.life -= dt; }
@@ -565,7 +853,7 @@ function ambient(dt) {
   for (const c of clouds) { c.x += 8 * c.s * dt; if (c.x > W + 80) c.x = -80; }
   for (const g of gulls) { g.x += g.v * dt; if (g.x > W + 30) { g.x = -30; g.y = rand(18, SURF * .5); } }
   if (mode !== "play") {   // メニュー中も海は動かしておく
-    for (const f of fish) if (!f.hooked) { f.ph += dt * 3; f.x += f.dir * f.tp.spd * .3 * dt; f.y += (f.by + Math.sin(f.ph) * 10 - f.y) * dt * 2; }
+    for (const f of fish) if (!f.hooked) { if (f.fly) { f.fly = 0; f.spin = 0; f.y = Math.max(SURF + 10, f.y); } f.ph += dt * 3; f.x += f.dir * f.tp.spd * .3 * dt; f.y += (f.by + Math.sin(f.ph) * 10 - f.y) * dt * 2; }
     fish = fish.filter((f) => f.x > -160 && f.x < W + 160);
     if (fish.length < 14 && Math.random() < dt * 3) spawn(FISH[Math.floor(Math.random() * 4)]);
   }
