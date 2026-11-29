@@ -12,6 +12,8 @@
    TYPE M PLUS Rounded 1c 800 + 500
    LAYOUT 上に題と読みこみ・マリエルのひとこと、下に見え方の格子。スマホは1列 */
 :root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#1b1916);--card:light-dark(#ffffff,#26231f);--ink:light-dark(#2b2118,#f1e9df);--sub:light-dark(#7a6a58,#b5a693);--line:light-dark(#e6ddd0,#3a352e);--coral:light-dark(#e8553a,#ff8566);--soft:light-dark(#fff1ea,#3a2620)}
+:root{--alert:light-dark(#b8321b,#ff9a80)}
+.safe{display:flex;gap:10px;align-items:center;border:2px solid currentColor;border-radius:12px;padding:10px 14px;margin:12px 0;font-weight:800;font-size:17px;line-height:1.5;color:var(--alert);background:var(--soft)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -59,7 +61,8 @@ footer{color:var(--sub);font-size:13px}
   <header>
     <div>
       <h1>見え方チェッカー</h1>
-      <p class="lead">絵を入れると、タイムライン・白黒・ぼかし・線・鮮やかさ・左右反転の6つの見え方を一度に出します。彩度を変えた版もその場で試せます。絵はこの画面の中だけで処理して、どこにも送りません。</p>
+      <p class="lead">絵を入れると、タイムライン・白黒・ぼかし・線・鮮やかさ・左右反転の6つの見え方を一度に出します。彩度を変えた版もその場で試せます。</p>
+      <p class="safe"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>絵はブラウザの中だけで処理していて、どこにも送られません</span></p>
       <div class="drop" id="drop">
         <button class="btn" id="pick" type="button">絵を選ぶ</button>
         <span class="small">ここに絵をドラッグしてもOK（PNG・JPG）</span>
@@ -329,7 +332,7 @@ $("pick").onclick = () => $("file").click();
 function openFile(f) {
   if (!f || !f.type.startsWith("image/")) return;
   const url = URL.createObjectURL(f), img = new Image();
-  img.onload = () => { load(img, "file"); URL.revokeObjectURL(url); $("name").textContent = `「${f.name}」を表示中。絵はこの画面の中だけで処理しています。`; };
+  img.onload = () => { load(img, "file"); URL.revokeObjectURL(url); $("name").textContent = `「${f.name}」を表示中。この絵はブラウザの中だけで処理していて、どこにも送られていません。`; };
   img.onerror = () => { $("name").textContent = "この絵は読みこめませんでした。PNG か JPG で試してください。"; };
   img.src = url;
 }
