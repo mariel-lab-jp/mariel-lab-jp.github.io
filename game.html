@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2216%22 fill=%22%23e8553a%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%226%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<title>ガッつき釣り｜マリエルの絵の研究室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: にぎやかなゲーム
+   IDEA 小舟の上の釣り人。潮ごとにノルマを越えて、道具を強くしていく航海
+   PICTURE 画面いっぱいの海の断面（空・小舟・浅瀬〜深海）
+   COLOUR 空色と海の青、木の小舟色の操作盤、サンゴ色のアクセント
+   TYPE M PLUS Rounded 1c 800 + 500
+   LAYOUT 上に潮・ノルマ・残り時間、中央に海、下に操作盤（スマホも同じ順） */
+:root{color-scheme:light;--wood:#f3dfbd;--wood2:#e3c595;--ink:#3a2817;--coral:#ff6b4a;--sea:#1785b3;--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#0b3550;color:var(--ink);font:500 15px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--wood);padding:8px max(4vw,16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:4px solid var(--wood2)}
+.wave{font-weight:800;font-size:20px;white-space:nowrap}
+.quota{display:grid;gap:2px;font-size:12px}
+.bar{height:12px;background:#d8bd8f;border-radius:6px;overflow:hidden;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--coral)}
+.bar.done i{background:var(--ok)}
+.time{font-weight:800;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.time.hurry{color:#d23c2a}
+.sub{grid-column:1/-1;display:flex;gap:14px;font-size:13px;flex-wrap:wrap}
+.sub b{font-weight:800}
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 14px;border-radius:20px;font-weight:800;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+#over{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,30,50,.5);padding:12px;overflow:auto}
+.panel{background:var(--wood);border-radius:16px;padding:16px 18px;width:min(560px,100%);box-shadow:0 4px 0 var(--wood2)}
+.panel h2{margin:0 0 4px;font-weight:800;font-size:26px;line-height:1.1}
+.panel p{margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.card{font:inherit;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:#fff7e8;color:var(--ink);box-shadow:0 3px 0 var(--wood2);cursor:pointer;min-height:96px}
+.card:hover{outline:3px solid var(--coral)}
+.card b{display:block;font-size:16px;font-weight:800;margin-bottom:2px}
+.card small{display:block;font-size:13px}
+.card em{font-style:normal;font-size:12px;color:#8a6a3a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:6px 0 10px}
+.stats div{background:#fff7e8;border-radius:10px;padding:6px 10px}
+.stats b{display:block;font-size:22px;font-weight:800}
+.board{margin:6px 0 12px;font-size:14px}
+.board h3{margin:0 0 4px;font-size:15px}
+.board ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.board li{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;gap:8px;background:#fff7e8;border-radius:8px;padding:3px 8px}
+.board li.me{background:#ffe0d6}
+.board li.msg{display:block}
+.board .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .s{font-weight:800;font-variant-numeric:tabular-nums}
+.board .w{font-size:12px;color:#8a6a3a;align-self:center}
+.note{font-size:12px;color:#8a6a3a}
+.rules{font-size:13px;margin:0 0 8px;padding-left:1.2em}
+#pad{background:var(--wood);border-top:4px solid var(--wood2);padding:8px max(4vw,16px,env(safe-area-inset-left,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.row{display:flex;gap:6px}
+.row>*{flex:1 1 0}
+button.b{font:inherit;font-weight:800;border:0;border-radius:10px;min-height:44px;padding:4px 6px;background:#fff7e8;color:var(--ink);box-shadow:0 3px 0 var(--wood2);cursor:pointer;line-height:1.15}
+button.b:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood2)}
+button.b small{display:block;font-weight:500;font-size:12px}
+button.b.sel{background:var(--sea);color:#fff;box-shadow:0 3px 0 #0d5a7c}
+button.b:disabled{opacity:.45;cursor:default}
+button.go,#cast{background:var(--coral);color:#fff;box-shadow:0 3px 0 #c44a2e}
+#cast{flex:2 1 0;font-size:17px}
+.sk{position:relative;overflow:hidden}
+.sk i{position:absolute;left:0;bottom:0;height:4px;background:var(--coral)}
+</style>
+
+<div id="app">
+  <div id="hud">
+    <span class="wave" id="wave">潮 1</span>
+    <span class="quota"><span id="qt">ノルマ 0 / 50G</span><span class="bar" id="qbar"><i id="qb"></i></span></span>
+    <span class="time" id="time">35</span>
+    <div class="sub"><span>お金 <b id="money">50G</b></span><span>スコア <b id="score">0</b></span><span id="perks"></span></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="toast"></div>
+    <div id="over"><div class="panel" id="panel"></div></div>
+  </div>
+  <div id="pad">
+    <div class="row" id="baits"></div>
+    <div class="row">
+      <button class="b" id="cast">投げる</button>
+      <button class="b sk" id="sk0"></button>
+      <button class="b sk" id="sk1"></button>
+      <button class="b sk" id="sk2"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const FISH = [
+  { name: "ガツガツイワシ", val: 4, need: 0, spd: 300, range: 360, dmin: 0, dmax: .45, w: 34, h: 14, col: "#a9bccf", rate: 2.4 },
+  { name: "ドンヨクアジ", val: 14, need: 0, spd: 230, range: 280, dmin: .1, dmax: .6, w: 46, h: 18, col: "#f2c14e", rate: 1.5 },
+  { name: "ギンノヒレ", val: 55, need: 1, spd: 165, range: 210, dmin: .3, dmax: .8, w: 60, h: 22, col: "#dfe9f2", rate: .8 },
+  { name: "アカツキダイ", val: 180, need: 2, spd: 125, range: 170, dmin: .5, dmax: .95, w: 74, h: 32, col: "#ff5a5f", rate: .45 },
+  { name: "マボロシカジキ", val: 750, need: 3, spd: 95, range: 150, dmin: .75, dmax: 1, w: 100, h: 30, col: "#8a63ff", rate: .16 },
+];
+const BAIT = [
+  { name: "ミミズ", cost: 8, col: "#c96b5a" },
+  { name: "エビ", cost: 25, col: "#ff9a6b" },
+  { name: "イカ", cost: 70, col: "#f4f0ff" },
+  { name: "金の疑似餌", cost: 220, col: "#ffd23f" },
+];
+const SKILLS = [
+  { perk: "wave", key: "Q", name: "威嚇の波", cd: 10 },
+  { perk: "slow", key: "W", name: "スロー", cd: 16 },
+  { perk: "sonar", key: "E", name: "選別ソナー", cd: 20 },
+];
+const PERKS = [
+  { id: "stone", name: "とがった小石", desc: "小石の当たる範囲 +35%", max: 3 },
+  { id: "rapid", name: "連射", desc: "小石を投げる間隔 -35%", max: 2 },
+  { id: "spread", name: "散弾", desc: "小石が3つに分かれて飛ぶ", max: 1 },
+  { id: "reel", name: "高速リール", desc: "巻き上げ +40%", max: 2 },
+  { id: "sinker", name: "重いおもり", desc: "針が沈む速さ +40%", max: 2 },
+  { id: "cheap", name: "値切り上手", desc: "エサ代 -20%", max: 2 },
+  { id: "eye", name: "目利き", desc: "魚の値段が見える。損する魚は赤字で", max: 1 },
+  { id: "wave", name: "威嚇の波（Q）", desc: "針のまわりの魚をまとめて追い払う", max: 1 },
+  { id: "slow", name: "スロー（W）", desc: "5秒間、魚がゆっくりになる", max: 1 },
+  { id: "sonar", name: "選別ソナー（E）", desc: "6秒間、エサ代より安い魚が寄らない", max: 1 },
+  { id: "tide", name: "潮見", desc: "毎回の潮の時間 +6秒", max: 2 },
+  { id: "lux", name: "高級志向", desc: "55G以上の魚の値段 +25%", max: 3 },
+  { id: "gull", name: "番犬カモメ", desc: "針に突進する安い魚へ、自動で小石を落とす", max: 2 },
+  { id: "recycle", name: "もったいない精神", desc: "損する魚を釣っても、エサが針に残る", max: 1 },
+  { id: "combo", name: "コンボ名人", desc: "コンボ倍率の上限 ×2.0 → ×3.0", max: 1 },
+];
+const MODS = [
+  { name: "おだやかな海", rate: [1, 1, 1, 1, 1], spd: 1, val: 1 },
+  { name: "イワシの大群！", rate: [3, 1, 1, 1, 1], spd: 1, val: 1 },
+  { name: "深海の気配…", rate: [1, 1, 1.4, 2, 3], spd: 1, val: 1 },
+  { name: "荒波（魚が速い）", rate: [1, 1, 1, 1, 1], spd: 1.3, val: 1.15 },
+  { name: "市場が高値！", rate: [1, 1, 1, 1, 1], spd: 1, val: 1.3 },
+];
+const WAVE_SEC = 35;
+const quota = (n) => Math.round(50 * n ** 1.35 / 5) * 5;
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage");
+let W = 0, H = 0, SURF = 0, BOT = 0, CX = 0, dpr = 1;
+
+let S, wave, fish = [], shots = [], parts = [], pops = [], hook, sel = 0, t = 0, shake = 0, cool = [0, 0, 0], slowT = 0, sonarT = 0, gullT = 0, mode = "title";
+let clouds = [], gulls = [], weeds = [];
+const P = (id) => (S && S.perks[id]) || 0;
+const rand = (a, b) => a + Math.random() * (b - a);
+const depthY = (d) => SURF + 24 + d * (BOT - SURF - 48);
+const tip = () => ({ x: CX + 78, y: SURF - 58 + Math.sin(t * 1.6) * 3 });
+const cost = (i) => Math.round(BAIT[i].cost * (1 - .2 * P("cheap")));
+const value = (tp) => Math.round(tp.val * (tp.val >= 55 ? 1 + .25 * P("lux") : 1) * (wave ? wave.mod.val : 1));
+const comboMul = () => Math.min(P("combo") ? 3 : 2, 1 + S.combo * .1);
+const isLoss = (tp) => hook.bait !== null && value(tp) < cost(hook.bait);
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  SURF = Math.max(96, H * .24); BOT = H - 12; CX = W * .42;
+  clouds = Array.from({ length: 5 }, () => ({ x: rand(0, W), y: rand(14, SURF * .55), s: rand(.6, 1.2) }));
+  gulls = Array.from({ length: 3 }, () => ({ x: rand(0, W), y: rand(18, SURF * .5), v: rand(25, 50) }));
+  weeds = Array.from({ length: Math.ceil(W / 46) }, (_, i) => ({ x: i * 46 + rand(-10, 10), h: rand(30, 80), c: Math.random() < .5 ? "#2f8f5b" : "#3fae6a" }));
+}
+const ro = new ResizeObserver(resize); ro.observe(stage);
+
+function spawn(tp, anywhere) {
+  const dir = Math.random() < .5 ? 1 : -1;
+  const y = depthY(rand(tp.dmin, tp.dmax));
+  fish.push({ tp, dir, x: anywhere ? rand(0, W) : dir > 0 ? -tp.w : W + tp.w, y, by: y, ph: rand(0, 6), scared: 0, rush: false, hooked: false });
+}
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toast.h); toast.h = setTimeout(() => (el.style.opacity = 0), 1600);
+}
+function pop(x, y, text, col, size) { pops.push({ x, y, text, col, size: size || 18, life: 1.2 }); }
+function splash(x, y, n, col) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: rand(-160, 160), vy: rand(-260, -60), g: 600, life: rand(.4, .8), r: rand(2, 4), col: col || "#e8fbff" }); }
+function bubble(x, y) { parts.push({ x, y, vx: rand(-10, 10), vy: rand(-60, -30), g: 0, life: rand(.8, 1.6), r: rand(2, 4), col: "rgba(230,250,255,.7)", bub: 1 }); }
+
+// ---- 航海の流れ ----
+function startRun() {
+  S = { money: 50, score: 0, wave: 0, combo: 0, maxCombo: 0, caught: 0, bestFish: null, perks: {} };
+  hook = { y: 0, state: "idle", bait: null, fish: null };
+  cool = [0, 0, 0]; slowT = sonarT = 0;
+  nextWave();
+}
+function nextWave() {
+  S.wave++;
+  const mod = S.wave === 1 ? MODS[0] : MODS[Math.floor(Math.random() * MODS.length)];
+  wave = { t: WAVE_SEC + 6 * P("tide"), earn: 0, quota: quota(S.wave), mod };
+  shots = []; pops = [];
+  fish = fish.filter((f) => !f.hooked);
+  if (hook.state !== "idle") { hook.state = "idle"; hook.fish = null; }
+  mode = "play"; $("over").hidden = true;
+  toast(`潮 ${S.wave} ・ ノルマ ${wave.quota}G ・ ${mod.name}`);
+  ui();
+}
+function endWave() {
+  if (hook.fish) land();
+  if (wave.earn >= wave.quota) showPerks();
+  else gameOver(`ノルマに ${wave.quota - wave.earn}G 足りませんでした`);
+}
+function showPerks() {
+  mode = "perk";
+  const pool = PERKS.filter((p) => P(p.id) < p.max);
+  const pick = [];
+  while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const panel = $("panel"); panel.replaceChildren();
+  panel.append(h("h2", `潮 ${S.wave} クリア！`), h("p", `この潮で ${wave.earn}G 釣りました。次はノルマ ${quota(S.wave + 1)}G。道具を1つ選んでください`));
+  const cards = h("div", ""); cards.className = "cards";
+  pick.forEach((p) => {
+    const c = document.createElement("button"); c.className = "card"; c.type = "button";
+    c.append(h("b", p.name), h("small", p.desc), h("em", p.max > 1 ? `持っている数 ${P(p.id)} / ${p.max}` : "1回だけ"));
+    c.onclick = () => { S.perks[p.id] = P(p.id) + 1; nextWave(); };
+    cards.append(c);
+  });
+  panel.append(cards);
+  $("over").hidden = false;
+}
+function gameOver(reason) {
+  mode = "result";
+  const s = S.score, best = localBest();
+  if (s > best) saveLocalBest(s);
+  submitScore(s, S.wave);
+  const panel = $("panel"); panel.replaceChildren();
+  panel.append(h("h2", "航海おわり"), h("p", reason));
+  const st = h("div", ""); st.className = "stats";
+  [["スコア", s.toLocaleString()], ["たどり着いた潮", S.wave], ["釣った数", S.caught], ["最大コンボ", S.maxCombo]].forEach(([k, v]) => { const d = h("div", k); d.append(h("b", String(v))); st.append(d); });
+  panel.append(st);
+  if (S.bestFish) panel.append(h("p", `いちばんの大物：${S.bestFish.name}（${S.bestFish.v}G）`));
+  panel.append(h("p", s > best ? "自己ベスト更新！" : `自己ベスト ${Math.max(best, s).toLocaleString()}`));
+  panel.append(boardEl());
+  const b = h("button", "もう一度出航"); b.className = "b go"; b.style.width = "100%"; b.onclick = startRun;
+  panel.append(b);
+  $("over").hidden = false;
+}
+function titleScreen() {
+  mode = "title";
+  const panel = $("panel"); panel.replaceChildren();
+  panel.append(h("h2", "ガッつき釣り"));
+  const ul = h("ul", ""); ul.className = "rules";
+  ["魚はありえない勢いで食いつきます。安い魚ほど速い！", "海をタップして小石を投げ、ほしくない魚を追い払おう", "潮（35秒）ごとのノルマを越えたら、道具を1つ選べます", "いちばん安い魚はエサ代より安い。高い魚には高いエサが必要", "スペース：投げる／止める／巻く　1〜4：エサ　Q W E：スキル"].forEach((s) => ul.append(h("li", s)));
+  panel.append(ul, boardEl());
+  const back = document.createElement("p"); back.className = "note";
+  const a = document.createElement("a"); a.href = "index.html"; a.textContent = "← マリエルの絵の研究室へ"; a.style.color = "inherit";
+  back.append(a, document.createTextNode("　作ったのは、よくボーノの AI アシスタント・マリエルです"));
+  panel.append(back);
+  const b = h("button", "出航する"); b.className = "b go"; b.style.width = "100%"; b.onclick = startRun;
+  panel.append(b);
+  $("over").hidden = false;
+}
+function h(tag, text) { const e = document.createElement(tag); if (text !== undefined && text !== "") e.textContent = text; return e; }
+
+// ---- ランキング（共有）と自己ベスト（この端末） ----
+let db = null, userApi = null, uid = null, board = null, boardMsg = "ランキングを読みこみ中…";
+function localBest() { try { return +localStorage.getItem("gatsuki_best") || 0; } catch { return 0; } }
+function saveLocalBest(v) { try { localStorage.setItem("gatsuki_best", String(v)); } catch {} }
+(async () => {
+  try {
+    if (!window.claude?.use) throw 0;
+    [db, userApi] = await Promise.all([claude.use("db"), claude.use("user")]);
+    uid = userApi ? await userApi.id() : null;
+    if (!db) throw 0;
+    const timer = setTimeout(() => { if (!board) { boardMsg = "ランキングにまだつながりません"; refreshBoard(); } }, 10000);
+    db.collection("scores").orderBy("score", "desc").limit(10).onSnapshot((snap) => {
+      clearTimeout(timer);
+      board = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      refreshBoard();
+    }, () => { clearTimeout(timer); boardMsg = "ランキングを読めませんでした"; board = null; refreshBoard(); });
+  } catch { boardMsg = () => "このページでは、自己ベストをこの端末に記録します（自己ベスト " + localBest().toLocaleString() + "）"; refreshBoard(); }
+})();
+async function submitScore(score, waveNo) {
+  if (!db || !uid || score <= 0) return;
+  try {
+    const ref = db.doc("scores/" + uid);
+    const cur = await ref.get();
+    if (cur.exists && (cur.data().score || 0) >= score) return;
+    await ref.set({ score, wave: waveNo, at: Date.now() });
+  } catch { toast("ランキングに記録できませんでした"); }
+}
+function boardEl() {
+  const box = h("div", ""); box.className = "board";
+  box.append(h("h3", db ? "ランキング" : "記録"));
+  const ol = h("ol", ""); box.append(ol);
+  fillBoard(ol);
+  return box;
+}
+async function fillBoard(ol) {
+  ol.replaceChildren();
+  const msg = (s) => { const li = h("li", s); li.className = "msg"; ol.append(li); };
+  if (!board) { msg(typeof boardMsg === "function" ? boardMsg() : boardMsg); return; }
+  if (!board.length) { msg("まだ記録がありません。最初の1位になろう"); return; }
+  let names = {};
+  try { if (userApi) names = await userApi.profiles(board.map((r) => r.id)); } catch {}
+  ol.replaceChildren();
+  board.forEach((r, i) => {
+    const li = h("li", ""); if (r.id === uid) li.className = "me";
+    const n = h("span", (names[r.id]?.name) || (r.id === uid ? "あなた" : "だれか")); n.className = "n";
+    const s = h("span", Number(r.score || 0).toLocaleString()); s.className = "s";
+    const w = h("span", `潮${Number(r.wave) || 0}`); w.className = "w";
+    li.append(h("span", `${i + 1}.`), n, s, w); ol.append(li);
+  });
+}
+function refreshBoard() { document.querySelectorAll(".board ol").forEach(fillBoard); }
+
+// ---- 操作 ----
+function cast() {
+  if (mode !== "play") return;
+  if (hook.state === "idle") {
+    if (hook.bait !== null && hook.bait !== sel) {   // 別のエサを選んだら、付いていたエサは代金を戻して付け替える
+      S.money += cost(hook.bait); hook.bait = null;
+    }
+    if (hook.bait === null) {
+      const c = cost(sel);
+      if (S.money < c) { toast("お金が足りません"); return; }
+      S.money -= c; hook.bait = sel;
+      pop(tip().x, tip().y - 10, `エサ -${c}G`, "#fff", 15);
+    }
+    hook.state = "sink"; hook.y = tip().y;
+  } else if (hook.state === "sink") {
+    if (hook.y < SURF + 12) return;
+    hook.state = "wait";
+  } else if (hook.state === "wait") hook.state = "reel";
+  ui();
+}
+function useSkill(i) {
+  const sk = SKILLS[i];
+  if (mode !== "play" || !P(sk.perk) || cool[i] > 0) return;
+  cool[i] = sk.cd;
+  const hx = tip().x, hy = hook.y > SURF ? hook.y : SURF + 80;
+  if (i === 0) {
+    for (const f of fish) if (!f.hooked && Math.hypot(f.x - hx, f.y - hy) < 300) scare(f, hx, 2.5);
+    for (let a = 0; a < 24; a++) parts.push({ x: hx, y: hy, vx: Math.cos(a / 24 * 6.28) * 320, vy: Math.sin(a / 24 * 6.28) * 320, g: 0, life: .5, r: 4, col: "rgba(255,255,255,.9)" });
+    shake = 6;
+  }
+  if (i === 1) slowT = 5;
+  if (i === 2) sonarT = 6;
+  toast(sk.name + "！");
+}
+function scare(f, x, s) { f.scared = s; f.dir = Math.sign(f.x - x) || 1; f.rush = false; }
+function fire(tx, ty) {
+  const sx = CX - 30, sy = SURF - 40;
+  const n = P("spread") ? 3 : 1;
+  for (let k = 0; k < n; k++) {
+    const a = (k - (n - 1) / 2) * .16, dx = tx - sx, dy = ty - sy;
+    const x = sx + dx * Math.cos(a) - dy * Math.sin(a), y = sy + dx * Math.sin(a) + dy * Math.cos(a);
+    shots.push({ x: sx, y: sy, sx, sy, tx: x, ty: Math.max(SURF + 5, y), d: Math.hypot(x - sx, y - sy), k: 0, wet: false });
+  }
+}
+cv.addEventListener("pointerdown", (e) => {
+  if (mode !== "play") return;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (y < SURF || shots.cd > 0) return;
+  shots.cd = .22 * (1 - .35 * P("rapid"));
+  fire(x, y);
+});
+addEventListener("keydown", (e) => {
+  if (e.code === "Space") e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === "Space") cast();
+  if (e.key >= "1" && e.key <= "4") selectBait(+e.key - 1);
+  const k = e.key.toUpperCase(); SKILLS.forEach((s, i) => { if (s.key === k) useSkill(i); });
+});
+addEventListener("keyup", (e) => { if (e.code === "Space") e.preventDefault(); });
+document.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+function selectBait(i) { sel = i; ui(); }
+
+// ---- 更新 ----
+function update(dt) {
+  shots.cd = (shots.cd || 0) - dt;
+  cool = cool.map((c) => Math.max(0, c - dt)); slowT = Math.max(0, slowT - dt); sonarT = Math.max(0, sonarT - dt);
+  const sp = (slowT > 0 ? .3 : 1) * wave.mod.spd;
+  const tp0 = tip(), hx = tp0.x;
+  wave.t -= dt;
+  if (wave.t <= 0) { wave.t = 0; endWave(); return; }
+  FISH.forEach((f, i) => { if (Math.random() < f.rate * wave.mod.rate[i] * dt * .6 * (W / 800 + .3) && fish.length < 32) spawn(f); });
+  if (hook.state === "idle") hook.y = tp0.y;
+  if (hook.state === "sink") { hook.y += 380 * (1 + .4 * P("sinker")) * dt; if (hook.y >= BOT - 14) { hook.y = BOT - 14; hook.state = "wait"; ui(); } }
+  if (hook.state === "reel") {
+    const heavy = hook.fish ? hook.fish.tp.w * 2.5 : 0;
+    hook.y -= (700 - heavy) * (1 + .4 * P("reel")) * dt;
+    if (hook.y <= tp0.y) land();
+  }
+  if (hook.y > SURF && Math.random() < dt * 3) bubble(hx, hook.y);
+  const active = (hook.state === "sink" || hook.state === "wait") && hook.y > SURF;
+  for (const f of fish) {
+    const tp = f.tp; f.ph += dt * 3;
+    if (f.hooked) { f.x = hx + Math.sin(t * 30) * 4; f.y = hook.y + tp.h * .4; continue; }
+    const dx = hx - f.x, dy = hook.y - f.y, d = Math.hypot(dx, dy);
+    const wants = active && hook.bait !== null && hook.bait >= tp.need && !(sonarT > 0 && isLoss(tp));
+    if (f.scared > 0) { f.scared -= dt; f.rush = false; f.x += f.dir * tp.spd * 1.2 * dt * sp; }
+    else if (wants && d < tp.range) {
+      f.rush = true;
+      const v = tp.spd * (d < 130 ? 1.7 : 1) * sp;
+      f.x += dx / d * v * dt; f.y += dy / d * v * dt;
+      if (Math.abs(dx) > 2) f.dir = Math.sign(dx);
+      if (d < tp.w * .45 + 6) bite(f);
+    } else { f.rush = false; f.x += f.dir * tp.spd * .35 * dt * sp; f.y += (f.by + Math.sin(f.ph) * 10 - f.y) * dt * 2; }
+    f.y = Math.max(SURF + 10, Math.min(BOT - 8, f.y));
+  }
+  fish = fish.filter((f) => f.hooked || (f.x > -160 && f.x < W + 160));
+  // 番犬カモメ
+  if (P("gull") && active) {
+    gullT -= dt;
+    if (gullT <= 0) {
+      const target = fish.filter((f) => f.rush && !f.hooked && isLoss(f.tp)).sort((a, b) => Math.hypot(a.x - hx, a.y - hook.y) - Math.hypot(b.x - hx, b.y - hook.y))[0];
+      if (target) { fire(target.x + target.dir * 20, target.y); gullT = P("gull") > 1 ? 1.2 : 2.2; }
+    }
+  }
+  for (const s of shots) {
+    s.k += 1500 * dt / Math.max(1, s.d);
+    s.x = s.sx + (s.tx - s.sx) * s.k; s.y = s.sy + (s.ty - s.sy) * s.k;
+    if (!s.wet && s.y > SURF) { s.wet = true; splash(s.x, SURF, 6); }
+    if (s.k >= 1) {
+      s.done = true;
+      const R = 46 * (1 + .35 * P("stone")); let n = 0;
+      const hit = fish.filter((f) => !f.hooked && Math.hypot(f.x - s.tx, f.y - s.ty) < R + f.tp.w * .4);
+      // イワシは群れで逃げる：1匹に当たると、まわりのイワシもいっしょに散る
+      for (const f of hit.filter((f) => f.tp === FISH[0])) for (const o of fish) if (o.tp === FISH[0] && !o.hooked && !hit.includes(o) && Math.hypot(o.x - f.x, o.y - f.y) < 150) hit.push(o);
+      for (const f of hit) { scare(f, s.tx, f.tp === FISH[0] ? 3 : 2.2); n++; }
+      for (let i = 0; i < 8; i++) bubble(s.tx + rand(-10, 10), s.ty + rand(-10, 10));
+      if (n) pop(s.tx, s.ty - 14, n > 1 ? `しっ！×${n}` : "しっ！", "#fff", 15);
+    }
+  }
+  shots = Object.assign(shots.filter((s) => !s.done), { cd: shots.cd });
+  if (hook.state === "idle" && hook.bait === null && S.money < cost(0)) gameOver("エサを買うお金がなくなりました");
+}
+function bite(f) {
+  f.hooked = true; hook.fish = f; f.loss = isLoss(f.tp); f.bait = hook.bait; hook.state = "reel";
+  hook.bait = f.loss && P("recycle") ? hook.bait : null;
+  shake = 7; splash(f.x, f.y, 10, "rgba(255,255,255,.8)");
+  pop(f.x, f.y - 20, "ヒット！", "#ffe27a", 20);
+  ui();
+}
+function land() {
+  const tp0 = tip(); hook.state = "idle"; hook.y = tp0.y;
+  const f = hook.fish; hook.fish = null;
+  if (f) {
+    fish = fish.filter((x) => x !== f);
+    if (f.loss) S.combo = 0; else { S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); }
+    const v = Math.round(value(f.tp) * (f.loss ? 1 : comboMul()));
+    S.money += v; S.score += v; wave.earn += v; S.caught++;
+    if (!S.bestFish || v > S.bestFish.v) S.bestFish = { name: f.tp.name, v };
+    splash(tp0.x, SURF, 12);
+    pop(tp0.x, SURF - 70, `${f.tp.name} +${v}G`, f.loss ? "#ffb3b3" : "#7dffb0", v >= 180 ? 24 : 17);
+    if (f.loss) pop(tp0.x, SURF - 46, "損！ コンボが切れた", "#ffb3b3", 14);
+    if (wave.earn >= wave.quota && wave.earn - v < wave.quota) toast("ノルマたっせい！ 時間いっぱいまで稼ごう");
+  }
+  ui();
+}
+
+// ---- 描画 ----
+function draw() {
+  ctx.save();
+  if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  let g = ctx.createLinearGradient(0, 0, 0, SURF);
+  g.addColorStop(0, "#6cc8f5"); g.addColorStop(1, "#ffe6b0");
+  ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, SURF + 10);
+  ctx.fillStyle = "#fff4c2"; ctx.beginPath(); ctx.arc(W * .82, SURF * .35, 26, 0, 7); ctx.fill();
+  ctx.fillStyle = "#7fb6a3"; ctx.beginPath(); ctx.ellipse(W * .9, SURF, W * .16, 26, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  for (const c of clouds) for (const [ox, oy, r] of [[0, 0, 16], [16, -6, 20], [34, 0, 15]]) { ctx.beginPath(); ctx.arc(c.x + ox * c.s, c.y + oy * c.s, r * c.s, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = "#3a4a5a"; ctx.lineWidth = 2;
+  for (const gl of gulls) { const f = Math.sin(t * 8 + gl.x) * 4; ctx.beginPath(); ctx.moveTo(gl.x - 8, gl.y - f); ctx.quadraticCurveTo(gl.x - 3, gl.y - 6, gl.x, gl.y); ctx.quadraticCurveTo(gl.x + 3, gl.y - 6, gl.x + 8, gl.y - f); ctx.stroke(); }
+  g = ctx.createLinearGradient(0, SURF, 0, H);
+  g.addColorStop(0, "#2cb5dc"); g.addColorStop(.45, "#136fa3"); g.addColorStop(1, "#06294d");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-10, H + 10);
+  for (let x = -10; x <= W + 10; x += 10) ctx.lineTo(x, SURF + Math.sin(x * .03 + t * 2) * 3);
+  ctx.lineTo(W + 10, H + 10); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.07)";
+  for (let i = 0; i < 5; i++) { const x = i * W / 4 + Math.sin(t * .4 + i) * 40; ctx.beginPath(); ctx.moveTo(x - 20, SURF); ctx.lineTo(x + 30, SURF); ctx.lineTo(x + 120, H); ctx.lineTo(x + 30, H); ctx.fill(); }
+  ctx.font = "800 12px 'M PLUS Rounded 1c',sans-serif"; ctx.fillStyle = "rgba(255,255,255,.45)";
+  [["浅い", .05], ["ふつう", .45], ["深い", .85]].forEach(([s, d]) => ctx.fillText(s, 8, depthY(d)));
+  ctx.fillStyle = "#c9a96b"; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, BOT + 4 + Math.sin(x * .02) * 4); ctx.lineTo(W, H); ctx.fill();
+  ctx.lineWidth = 6; ctx.lineCap = "round";
+  for (const w of weeds) { ctx.strokeStyle = w.c; ctx.beginPath(); ctx.moveTo(w.x, BOT + 6); ctx.quadraticCurveTo(w.x + Math.sin(t + w.x) * 14, BOT - w.h / 2, w.x + Math.sin(t * 1.3 + w.x) * 10, BOT - w.h); ctx.stroke(); }
+  for (const f of fish) drawFish(f);
+  const bob = Math.sin(t * 1.6) * 3, tp0 = tip();
+  ctx.fillStyle = "#a0522d"; ctx.beginPath(); ctx.moveTo(CX - 70, SURF - 14 + bob); ctx.lineTo(CX + 60, SURF - 14 + bob); ctx.lineTo(CX + 44, SURF + 8 + bob); ctx.lineTo(CX - 56, SURF + 8 + bob); ctx.fill();
+  ctx.fillStyle = "#c9733f"; ctx.fillRect(CX - 70, SURF - 18 + bob, 130, 6);
+  ctx.fillStyle = "#ff6b4a"; ctx.beginPath(); ctx.roundRect(CX - 14, SURF - 50 + bob, 26, 34, 8); ctx.fill();
+  ctx.fillStyle = "#ffd9b8"; ctx.beginPath(); ctx.arc(CX, SURF - 60 + bob, 12, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f4d03f"; ctx.beginPath(); ctx.ellipse(CX, SURF - 70 + bob, 18, 5, 0, 0, 7); ctx.fill(); ctx.fillRect(CX - 9, SURF - 82 + bob, 18, 12);
+  ctx.fillStyle = "#3a2817"; ctx.beginPath(); ctx.arc(CX + 5, SURF - 61 + bob, 1.8, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(CX + 10, SURF - 36 + bob); ctx.lineTo(tp0.x, tp0.y); ctx.stroke();
+  if (hook) {
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tp0.x, tp0.y); ctx.lineTo(tp0.x, hook.y); ctx.stroke();
+    if (hook.bait !== null) { ctx.fillStyle = BAIT[hook.bait].col; ctx.beginPath(); ctx.arc(tp0.x, hook.y + 4, 5, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp0.x - 4, hook.y + 2, 4, 0, Math.PI); ctx.stroke();
+    if (sonarT > 0 && hook.y > SURF) { ctx.strokeStyle = `rgba(120,255,200,${.4 + Math.sin(t * 10) * .2})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp0.x, hook.y, 60 + (t * 80) % 40, 0, 7); ctx.stroke(); }
+  }
+  ctx.fillStyle = "#e9e2d0"; for (const s of shots) { ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill(); }
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.textAlign = "center";
+  for (const p of pops) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.font = `800 ${p.size}px 'M PLUS Rounded 1c',sans-serif`; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(20,40,60,.8)"; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); }
+  if (S && S.combo >= 2 && mode === "play") {
+    ctx.globalAlpha = 1; ctx.font = "800 22px 'M PLUS Rounded 1c',sans-serif"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(20,40,60,.8)";
+    const txt = `${S.combo} コンボ ×${comboMul().toFixed(1)}`; ctx.strokeText(txt, CX - 150, SURF - 60); ctx.fillStyle = "#ffe27a"; ctx.fillText(txt, CX - 150, SURF - 60);
+  }
+  ctx.globalAlpha = 1; ctx.textAlign = "left";
+  if (slowT > 0) { ctx.fillStyle = "rgba(150,120,255,.12)"; ctx.fillRect(0, SURF, W, H); }
+  ctx.restore();
+}
+function drawFish(f) {
+  const tp = f.tp, w = tp.w, hh = tp.h;
+  const dim = P("eye") && hook && hook.bait !== null && hook.bait < tp.need;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.dir, 1);
+  if (f.hooked) ctx.rotate(Math.sin(t * 30) * .3 - .9);
+  ctx.globalAlpha = dim ? .5 : 1;
+  const wag = Math.sin(f.ph * (f.rush ? 4 : 1.5)) * hh * .35;
+  ctx.fillStyle = tp.col;
+  ctx.beginPath(); ctx.moveTo(-w * .38, 0); ctx.lineTo(-w * .62, -hh * .55 + wag); ctx.lineTo(-w * .62, hh * .55 + wag); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, w / 2, hh / 2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(0, hh * .18, w * .38, hh * .2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.beginPath(); ctx.moveTo(-w * .05, -hh * .45); ctx.lineTo(w * .12, -hh * .8); ctx.lineTo(w * .2, -hh * .42); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(w * .28, -hh * .1, Math.max(3, hh * .2), 0, 7); ctx.fill();
+  ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(w * .3, -hh * .1, Math.max(1.6, hh * .1), 0, 7); ctx.fill();
+  if (f.rush) {
+    ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(w * .18, -hh * .38); ctx.lineTo(w * .38, -hh * .22); ctx.stroke();
+    ctx.fillStyle = "#5a1020"; ctx.beginPath(); ctx.moveTo(w * .5, 0); ctx.lineTo(w * .36, hh * .05); ctx.lineTo(w * .5, hh * .22); ctx.fill();
+  }
+  ctx.restore();
+  if (P("eye") && !f.hooked) {
+    ctx.font = "800 12px 'M PLUS Rounded 1c',sans-serif"; ctx.textAlign = "center"; ctx.globalAlpha = dim ? .5 : 1;
+    ctx.fillStyle = hook && isLoss(tp) ? "#ffb3b3" : "#fff";
+    ctx.fillText(value(tp) + "G", f.x, f.y - hh / 2 - 5); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+  }
+}
+
+// ---- 画面の部品 ----
+$("baits").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) selectBait(+b.dataset.i); });
+$("cast").onclick = cast;
+SKILLS.forEach((s, i) => ($("sk" + i).onclick = () => useSkill(i)));
+function ui() {
+  if (!S) return;
+  $("wave").textContent = "潮 " + S.wave;
+  $("qt").textContent = `ノルマ ${wave.earn} / ${wave.quota}G`;
+  $("qb").style.width = Math.min(100, wave.earn / wave.quota * 100) + "%";
+  $("qbar").classList.toggle("done", wave.earn >= wave.quota);
+  $("money").textContent = S.money + "G";
+  $("score").textContent = S.score.toLocaleString();
+  const owned = PERKS.filter((p) => P(p.id)).map((p) => p.name.replace(/（.）/, "") + (P(p.id) > 1 ? "×" + P(p.id) : ""));
+  $("perks").textContent = owned.length ? "道具：" + owned.join("・") : "";
+  $("baits").innerHTML = BAIT.map((b, i) => `<button class="b${i === sel ? " sel" : ""}" data-i="${i}">${b.name}<small>${cost(i)}G</small></button>`).join("");
+  const lab = { idle: hook.bait !== null && hook.bait === sel ? `投げる<small>${BAIT[hook.bait].name}が付いたまま</small>` : `投げる<small>${BAIT[sel].name} ${cost(sel)}G</small>`, sink: "止める<small>この深さで待つ</small>", wait: "巻き上げる<small>エサは残る</small>", reel: "巻き上げ中…" };
+  $("cast").innerHTML = lab[hook.state]; $("cast").disabled = hook.state === "reel";
+}
+function skillUi() {
+  SKILLS.forEach((s, i) => {
+    const b = $("sk" + i), open = !!P(s.perk);
+    b.disabled = !open || cool[i] > 0 || mode !== "play";
+    const txt = open ? `${s.name}<small>${cool[i] > 0 ? Math.ceil(cool[i]) + "秒" : s.key + "キー"}</small><i style="width:${(1 - cool[i] / s.cd) * 100}%"></i>` : `？？？<small>道具で解放</small>`;
+    if (b.dataset.t !== txt) { b.innerHTML = txt; b.dataset.t = txt; }
+  });
+  if (wave) { const tl = Math.ceil(wave.t); const el = $("time"); if (el.textContent !== String(tl)) el.textContent = tl; el.classList.toggle("hurry", wave.t < 6); }
+}
+function ambient(dt) {
+  t += dt; shake = Math.max(0, shake - dt * 20);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt; if (p.bub && p.y < SURF) p.life = 0; }
+  parts = parts.filter((p) => p.life > 0);
+  for (const p of pops) { p.y -= 34 * dt; p.life -= dt; }
+  pops = pops.filter((p) => p.life > 0);
+  for (const c of clouds) { c.x += 8 * c.s * dt; if (c.x > W + 80) c.x = -80; }
+  for (const g of gulls) { g.x += g.v * dt; if (g.x > W + 30) { g.x = -30; g.y = rand(18, SURF * .5); } }
+  if (mode !== "play") {   // メニュー中も海は動かしておく
+    for (const f of fish) if (!f.hooked) { f.ph += dt * 3; f.x += f.dir * f.tp.spd * .3 * dt; f.y += (f.by + Math.sin(f.ph) * 10 - f.y) * dt * 2; }
+    fish = fish.filter((f) => f.x > -160 && f.x < W + 160);
+    if (fish.length < 14 && Math.random() < dt * 3) spawn(FISH[Math.floor(Math.random() * 4)]);
+  }
+}
+let last = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (W) { ambient(dt); if (mode === "play") update(dt); draw(); }
+  skillUi();
+  requestAnimationFrame(loop);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ best: localBest() }));
+function start() {
+  resize();
+  hook = { y: 0, state: "idle", bait: null, fish: null };
+  for (let i = 0; i < 14; i++) spawn(FISH[Math.floor(Math.random() * 4)], true);
+  $("baits").innerHTML = BAIT.map((b, i) => `<button class="b${i === sel ? " sel" : ""}" data-i="${i}">${b.name}<small>${b.cost}G</small></button>`).join("");
+  titleScreen();
+  requestAnimationFrame(loop);
+}
+hot?.ready ? hot.ready(start) : start();
+}
+</script>
