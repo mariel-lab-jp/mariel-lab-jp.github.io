@@ -146,10 +146,10 @@ const PERKS = [
   { id: "sonar", name: "選別ソナー（自動）", desc: "安い魚が2匹以上せまると自動で発動。3秒間、安い魚が気づきにくくなる", max: 1 },
   { id: "ultup", name: "気合い", desc: "必殺技ゲージのたまる速さ +35%", max: 2 },
   { id: "tide", name: "潮見", desc: "毎回の潮の時間 +6秒", max: 2 },
-  { id: "lux", name: "高級志向", desc: "55G以上の魚の値段 +25%", max: 3 },
+  { id: "lux", name: "高級志向", desc: "3番目以上に高い魚の値段 +15%", max: 3 },
   { id: "gull", name: "番犬カモメ", desc: "カモメも見張りに加わって、安い魚に小石を落とす", max: 2 },
   { id: "recycle", name: "もったいない精神", desc: "損する魚を釣っても、30%の確率でエサが針に残る", max: 1 },
-  { id: "combo", name: "コンボ名人", desc: "コンボ倍率の上限 ×2.0 → ×3.0", max: 1 },
+  { id: "combo", name: "コンボ名人", desc: "コンボ倍率の上限 ×1.5 → ×2.0", max: 1 },
   { id: "dogfast", name: "犬の早投げ", desc: "相棒の犬のリキャスト -20%", max: 3 },
   { id: "dogmulti", name: "犬の連投", desc: "犬が一度にねらう魚 +1", max: 2 },
   { id: "dogbig", name: "犬の大きな石", desc: "犬の小石の当たる範囲 +40%", max: 2 },
@@ -160,22 +160,52 @@ const MODS = [
   { name: "イワシの大群！", rate: [3, 1, 1, 1, 1], spd: 1, val: 1 },
   { name: "深海の気配…", rate: [1, 1, 1.4, 2, 3], spd: 1, val: 1 },
   { name: "荒波（魚が速い）", rate: [1, 1, 1, 1, 1], spd: 1.3, val: 1.15 },
-  { name: "市場が高値！", rate: [1, 1, 1, 1, 1], spd: 1, val: 1.3 },
+  { name: "市場が高値！", rate: [1, 1, 1, 1, 1], spd: 1, val: 1.2 },
 ];
 const WAVE_SEC = 35;
 // 海域：レベルが上がると新しい海へ。魚が速く・安い魚が多く・ノルマが高くなる
 const AREAS = [
   { name: "おだやかな入り江", lv: 1, spd: 1, cheap: 1, quota: 1, sky: ["#6cc8f5", "#ffe6b0"], sun: "#fff4c2", isle: "#7fb6a3", sea: ["#2cb5dc", "#136fa3", "#06294d"] },
-  { name: "沖の潮目", lv: 5, spd: 1.12, cheap: 1.4, quota: 1.15, sky: ["#4fb0ea", "#d8f0ff"], sun: "#ffffff", isle: null, sea: ["#1f9fc9", "#0f5f93", "#04203f"] },
-  { name: "夕暮れの外洋", lv: 10, spd: 1.25, cheap: 1.8, quota: 1.3, sky: ["#5b4a9e", "#ff9a6b"], sun: "#ffd27a", isle: "#6a4f7a", sea: ["#3a7fb0", "#1a4677", "#081a3a"] },
-  { name: "嵐の海", lv: 15, spd: 1.4, cheap: 2.2, quota: 1.5, sky: ["#4a5560", "#8a949c"], sun: null, isle: null, sea: ["#3d7f8f", "#1d4a5e", "#06202c"], rain: 1 },
-  { name: "星降る深海", lv: 20, spd: 1.55, cheap: 2.6, quota: 1.7, sky: ["#0b1240", "#3a2a6a"], sun: "#f4f0ff", isle: null, sea: ["#1b3f7a", "#0c2350", "#020a20"], stars: 1 },
+  { name: "沖の潮目", lv: 6, spd: 1.12, cheap: 1.4, quota: 1.15, sky: ["#4fb0ea", "#d8f0ff"], sun: "#ffffff", isle: null, sea: ["#1f9fc9", "#0f5f93", "#04203f"] },
+  { name: "夕暮れの外洋", lv: 12, spd: 1.25, cheap: 1.8, quota: 1.3, sky: ["#5b4a9e", "#ff9a6b"], sun: "#ffd27a", isle: "#6a4f7a", sea: ["#3a7fb0", "#1a4677", "#081a3a"] },
+  { name: "嵐の海", lv: 18, spd: 1.4, cheap: 2.2, quota: 1.5, sky: ["#4a5560", "#8a949c"], sun: null, isle: null, sea: ["#3d7f8f", "#1d4a5e", "#06202c"], rain: 1 },
+  { name: "星降る深海", lv: 24, spd: 1.55, cheap: 2.6, quota: 1.7, sky: ["#0b1240", "#3a2a6a"], sun: "#f4f0ff", isle: null, sea: ["#1b3f7a", "#0c2350", "#020a20"], stars: 1 },
 ];
-const areaIdx = () => (S ? AREAS.filter((a) => S.lv >= a.lv).length - 1 : 0);
+// 海域ごとの魚とエサ。強さの並びは同じで、値段は mult 倍（いちばん安い魚は、いちばん安いエサより安いまま）
+const SETS = [
+  { mult: 1, fish: [["ガツガツイワシ", "#a9bccf"], ["ドンヨクアジ", "#f2c14e"], ["ギンノヒレ", "#dfe9f2"], ["アカツキダイ", "#ff5a5f"], ["マボロシカジキ", "#8a63ff"]],
+    bait: [["ミミズ", "#c96b5a"], ["エビ", "#ff9a6b"], ["イカ", "#f4f0ff"], ["金の疑似餌", "#ffd23f"]] },
+  { mult: 2.5, fish: [["ムレサバ", "#6f9fb8"], ["ガブリカツオ", "#4a6fa5"], ["シオメブリ", "#c8d8e4"], ["オキノキンメ", "#ff7a3d"], ["ナミキリマグロ", "#2f4f8f"]],
+    bait: [["オキアミ", "#ff9aa2"], ["小アジ", "#d9c27a"], ["サンマの切り身", "#b8c4d6"], ["銀のスプーン", "#e6edf5"]] },
+  { mult: 6, fish: [["ユウヤケトビウオ", "#ffb38a"], ["ガツシイラ", "#7fd17a"], ["アカネハタ", "#e2574c"], ["ヨイヤミカンパチ", "#c9a0dc"], ["タソガレカジキ", "#5a3d8a"]],
+    bait: [["ゴカイ", "#d97b6c"], ["生きイワシ", "#a9bccf"], ["ホタルイカ", "#9be7ff"], ["夕陽のルアー", "#ff8c42"]] },
+  { mult: 14, fish: [["ドトウアジ", "#9fb3a0"], ["イナズマサワラ", "#ffe066"], ["カミナリダイ", "#f25f5c"], ["ウズシオブリ", "#5bc0be"], ["アラシノヌシ", "#3a3a5a"]],
+    bait: [["嵐エビ", "#ff7f50"], ["生きサバ", "#6f9fb8"], ["大イカ", "#f4e9ff"], ["雷のルアー", "#ffe066"]] },
+  { mult: 32, fish: [["ホシクズハゼ", "#b8c6ff"], ["ツキミアンコウ", "#ffe9a8"], ["ギンガダラ", "#a8f0ff"], ["ナナイロリュウグウ", "#ff8fd8"], ["ヨゾラノヌシ", "#ffffff"]],
+    bait: [["光るゴカイ", "#9dffb0"], ["ホタルエビ", "#7ff9ff"], ["星くずダンゴ", "#fff3a8"], ["流れ星ルアー", "#ffd23f"]] },
+];
+AREAS.forEach((a, i) => Object.assign(a, SETS[i]));
+const tpCache = {};
+const fishType = (i, ar) => {   // 海域 ar の i 番目の魚（同じ魚は同じオブジェクト）
+  const k = ar + "-" + i;
+  if (!tpCache[k]) { const A = AREAS[ar], b = FISH[i]; tpCache[k] = { ...b, idx: i, ar, mult: A.mult, name: A.fish[i][0], col: A.fish[i][1], val: Math.round(b.val * A.mult) }; }
+  return tpCache[k];
+};
+const baitOf = (i) => { const A = AREAS[areaIdx()]; return { name: A.bait[i][0], col: A.bait[i][1] }; };
+const areaIdx = () => (S ? S.area : 0);
+const areaForLv = () => AREAS.filter((a) => S.lv >= a.lv).length - 1;
+let voyage = null, pendingVoyage = null, scrollX = 0;
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, k) => { const x = hex(a), y = hex(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
+function viewArea() {   // 航海中は、空と海の色を少しずつ次の海域へ
+  if (mode !== "voyage" || !voyage) return AREAS[areaIdx()];
+  const A = AREAS[voyage.from], B = AREAS[voyage.to], k0 = Math.min(1, voyage.t / voyage.dur), k = k0 * k0 * (3 - 2 * k0), late = k > .5 ? B : A;
+  return { sky: A.sky.map((c, i) => mix(c, B.sky[i], k)), sea: A.sea.map((c, i) => mix(c, B.sea[i], k)), sun: late.sun, isle: late.isle, rain: late.rain, stars: late.stars };
+}
 const ICON = { stone: "🪨", rapid: "⚡", spread: "💥", reel: "🎣", sinker: "⚓", cheap: "💰", eye: "👁️", wave: "🌊", slow: "🐢", sonar: "📡", tide: "⏳", lux: "💎", gull: "🐦", recycle: "♻️", combo: "🔥", dogfast: "🐕", dogmulti: "🐾", dogbig: "🧱", learn: "📖", ultup: "💪" };
-const ULT_NEED = 60, FEVER_SEC = 7;   // 必殺技ゲージと、大漁フィーバーの長さ
+const ULT_NEED = 120, FEVER_SEC = 7;   // 必殺技ゲージと、大漁フィーバーの長さ
 // レベル：釣った金額と、追い払った魚が落とす「経験値の泡」で上がる。上がるたびに道具を1つ選ぶ
-const xpNeed = (lv) => Math.round(25 * lv ** 1.5);
+const xpNeed = (lv) => Math.round(40 + 25 * lv ** 1.4);
 const BOAT_EVERY = 3;   // 3レベルごとに船と竿が進化
 const BOATS = [
   { boat: "木の小舟", rod: "竹の竿" },
@@ -192,7 +222,7 @@ const HULL = [
   { l: 100, r: 88, d: 28, col: "#7a4a24", rim: "#d4a017", band: "#d4a017", bow: 1 },
 ];
 const ROD = ["#5a3a1a", "#1f4e8c", "#2a2a2a", "#d4a017", null];
-const quota = (n) => Math.round(50 * n ** 1.35 / 5) * 5;
+const quota = (n) => Math.round(50 * n ** 1.55 / 5) * 5;
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage");
 let W = 0, H = 0, SURF = 0, BOT = 0, CX = 0, dpr = 1;
@@ -205,10 +235,10 @@ const depthY = (d) => SURF + 24 + d * (BOT - SURF - 48);
 const boatSt = () => (S ? Math.min(BOATS.length - 1, Math.floor((S.lv - 1) / BOAT_EVERY)) : 0);
 const tip = () => { const st = boatSt(); return { x: CX + 78 + st * 5, y: SURF - 58 - st * 3 + Math.sin(t * 1.6) * 3 }; };
 const guardLv = () => ({ every: 1.1 * .8 ** P("dogfast"), n: 1 + P("dogmulti"), range: 280 });
-const cost = (i) => Math.round(BAIT[i].cost * (1 - .2 * P("cheap")));
-const value = (tp) => Math.round(tp.val * (tp.val >= 55 ? 1 + .25 * P("lux") : 1) * (wave ? wave.mod.val : 1));
-const comboMul = () => Math.min(P("combo") ? 3 : 2, 1 + S.combo * .1);
-const isLoss = (tp) => hook.bait !== null && value(tp) < cost(hook.bait);
+const cost = (i) => Math.round(BAIT[i].cost * AREAS[areaIdx()].mult * (S ? 1 + .08 * (S.wave - 1) : 1) * (1 - .2 * P("cheap")));
+const value = (tp) => Math.round(tp.val * (tp.idx >= 2 ? 1 + .15 * P("lux") : 1) * (wave ? wave.mod.val : 1));
+const comboMul = () => Math.min(P("combo") ? 2 : 1.5, 1 + S.combo * .05);
+const isLoss = (tp) => hook.bait !== null && value(tp) < hook.paid;
 
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -223,7 +253,8 @@ function resize() {
 }
 const ro = new ResizeObserver(resize); ro.observe(stage);
 
-function spawn(tp, anywhere) {
+function spawn(base, anywhere) {
+  const tp = fishType(FISH.indexOf(base), areaIdx());
   const dir = Math.random() < .5 ? 1 : -1;
   const y = depthY(rand(tp.dmin, tp.dmax));
   fish.push({ tp, dir, x: anywhere ? rand(0, W) : dir > 0 ? -tp.w : W + tp.w, y, by: y, ph: rand(0, 6), scared: 0, rush: false, hooked: false });
@@ -238,7 +269,8 @@ function bubble(x, y) { parts.push({ x, y, vx: rand(-10, 10), vy: rand(-60, -30)
 
 // ---- 航海の流れ ----
 function startRun() {
-  S = { money: 50, score: 0, wave: 0, combo: 0, maxCombo: 0, caught: 0, bestFish: null, perks: {}, xp: 0, lv: 1, shoo: 0 };
+  S = { money: 50, score: 0, wave: 0, combo: 0, maxCombo: 0, caught: 0, bestFish: null, perks: {}, xp: 0, lv: 1, shoo: 0, area: 0 };
+  voyage = null; pendingVoyage = null;
   gems = []; pendingLv = 0; guardT = 0; feverT = 0; S.ult = 0;
   hook = { y: 0, state: "idle", bait: null, fish: null };
   cool = [0, 0, 0]; slowT = sonarT = 0;
@@ -247,16 +279,23 @@ function startRun() {
 function nextWave() {
   S.wave++;
   const mod = S.wave === 1 ? MODS[0] : MODS[Math.floor(Math.random() * MODS.length)];
-  wave = { t: WAVE_SEC + 6 * P("tide"), earn: 0, quota: Math.round(quota(S.wave) * AREAS[areaIdx()].quota / 5) * 5, mod };
+  wave = { t: WAVE_SEC + 6 * P("tide"), earn: 0, quota: Math.round(Math.max(quota(S.wave) * AREAS[areaIdx()].quota * AREAS[areaIdx()].mult, (S.lastEarn || 0) * .5) / 5) * 5, mod };   // 稼ぎが多いほど、次のノルマも上がる
   if (S.wave === 1) { shots = []; pops = []; aim = null; fish = fish.filter((f) => !f.hooked); }
   mode = "play"; $("over").hidden = true;
-  toast(`潮 ${S.wave} ・ ノルマ ${wave.quota}G ・ ${mod.name}`);
+  toast(`潮 ${S.wave} ・ ノルマ ${wave.quota}G（終わりに納める）・ ${mod.name}`);
   ui();
 }
 function endWave() {
   if (hook.fish) land();
-  if (wave.earn >= wave.quota) { pop(W / 2, SURF + 60, `潮 ${S.wave} クリア！`, "#7dffb0", 30); nextWave(); }
-  else gameOver(`ノルマに ${wave.quota - wave.earn}G 足りませんでした`);
+  // ノルマは「稼ぐ」だけでなく、潮の終わりに手元のお金から納める
+  if (wave.earn < wave.quota) gameOver(`ノルマに ${wave.quota - wave.earn}G 足りませんでした`);
+  else if (S.money < wave.quota) gameOver(`ノルマを納めるお金が ${wave.quota - S.money}G 足りませんでした（エサの使いすぎ？）`);
+  else {
+    S.money -= wave.quota; S.lastEarn = wave.earn;
+    pop(W / 2, SURF + 60, `潮 ${S.wave} クリア！`, "#7dffb0", 30);
+    pop(W / 2, SURF + 92, `ノルマ -${wave.quota}G を納めました`, "#ffb3b3", 17);
+    nextWave();
+  }
 }
 function showPerks() {
   mode = "perk"; aim = null;
@@ -301,7 +340,7 @@ function titleScreen() {
   const panel = $("panel"); panel.replaceChildren();
   panel.append(h("h2", "ガッつき釣り"));
   const ul = h("ul", ""); ul.className = "rules";
-  ["魚はありえない勢いで食いつきます。安い魚ほど速い！", "海をタップして小石を投げ、ほしくない魚を追い払おう。押しっぱなしで連射", "針に突進する安い魚は、相棒の犬も追い払ってくれます", "釣った金額と、追い払った魚が落とす泡が経験値。レベルが上がるたびに道具を1つ選べて、3レベルごとに船と竿が進化", "潮（35秒）ごとのノルマを越えると、止まらずに次の潮へ。ノルマに届かなかったら航海おわり", "レベル5ごとに新しい海域へ。魚が速く、安い魚が多く、ノルマも高くなる", "いちばん安い魚はエサ代より安い。高い魚には高いエサが必要", "スキルは自動で発動。必殺技ゲージがたまったら「必殺技」で大漁フィーバー！", "スペース：投げる／止める／巻く　1〜4：エサ　R：必殺技"].forEach((s) => ul.append(h("li", s)));
+  ["魚はありえない勢いで食いつきます。安い魚ほど速い！", "海をタップして小石を投げ、ほしくない魚を追い払おう。押しっぱなしで連射", "針に突進する安い魚は、相棒の犬も追い払ってくれます", "釣った金額と、追い払った魚が落とす泡が経験値。レベルが上がるたびに道具を1つ選べて、3レベルごとに船と竿が進化", "潮（35秒）ごとにノルマがあります。稼いだうえで、潮の終わりにその金額を納めます。届かないか、納めるお金がなければ航海おわり", "潮が進むほどエサの値段も上がります。たくさん稼ぐと、次のノルマも稼ぎに合わせて上がります", "レベル6ごとに新しい海域へ。魚もエサも新しくなって、魚は速く、ノルマも高くなる", "いちばん安い魚はエサ代より安い。高い魚には高いエサが必要", "スキルは自動で発動。必殺技ゲージがたまったら「必殺技」で大漁フィーバー！", "スペース：投げる／止める／巻く　1〜4：エサ　R：必殺技"].forEach((s) => ul.append(h("li", s)));
   panel.append(ul);
   const bb = bestBoat(); if (bb > 0) panel.append(h("p", `これまでの最高の船：${BOATS[bb].boat}`));
   panel.append(boardEl());
@@ -374,12 +413,12 @@ function cast() {
   if (mode !== "play") return;
   if (hook.state === "idle") {
     if (hook.bait !== null && hook.bait !== sel) {   // 別のエサを選んだら、付いていたエサは代金を戻して付け替える
-      S.money += cost(hook.bait); hook.bait = null;
+      S.money += hook.paid; hook.bait = null;
     }
     if (hook.bait === null) {
       const c = cost(sel);
       if (S.money < c) { toast("お金が足りません"); return; }
-      S.money -= c; hook.bait = sel;
+      S.money -= c; hook.bait = sel; hook.paid = c; hook.col = baitOf(sel).col;
       pop(tip().x, tip().y - 10, `エサ -${c}G`, "#fff", 15);
     }
     hook.state = "sink"; hook.y = tip().y;
@@ -417,7 +456,7 @@ function useUlt() {
   if (mode !== "play" || !S || S.ult < ULT_NEED || feverT > 0) return;
   S.ult = 0; feverT = FEVER_SEC;
   const hx = tip().x; let n = 0;
-  for (const f of fish) if (!f.hooked && !f.fly && f.tp.val <= 14) { launch(f, hx); gems.push({ x: f.x, y: f.y, v: 60, xp: 1 }); n++; }
+  for (const f of fish) if (!f.hooked && !f.fly && f.tp.idx <= 1) { launch(f, hx); gems.push({ x: f.x, y: f.y, v: 60, xp: 1 }); n++; }
   S.shoo += n;
   for (let a = 0; a < 48; a++) parts.push({ x: hx, y: SURF + 60, vx: Math.cos(a / 48 * 6.28) * rand(300, 520), vy: Math.sin(a / 48 * 6.28) * rand(300, 520), g: 0, life: .7, r: rand(3, 6), col: ["#ffe27a", "#ff6b4a", "#7dffb0", "#ffffff"][a % 4] });
   shake = 14; lvFlash = 1.2; guardT = 0;
@@ -475,11 +514,11 @@ function update(dt) {
   if (wave.t <= 0) { wave.t = 0; endWave(); return; }
   const swarm = 1 + .18 * (S.wave - 1);   // 潮が進むほど魚が増える
   FISH.forEach((f, i) => { if (Math.random() < f.rate * wave.mod.rate[i] * (i < 2 ? AREAS[areaIdx()].cheap : 1) * (fever && i >= 2 ? 3 : 1) * dt * .8 * swarm * (W / 800 + .3) && fish.length < 60) spawn(f); });
-  if (hook.state === "idle") { hook.y = tp0.y; if (fever && (hook.bait !== null || S.money >= cost(sel))) cast(); }
-  if (hook.state === "sink") { hook.y += 560 * (1 + .4 * P("sinker")) * (fever ? 2 : 1) * dt; if (hook.y >= BOT - 14) { hook.y = BOT - 14; hook.state = "wait"; ui(); } }
+  if (hook.state === "idle") hook.y = tp0.y;
+  if (hook.state === "sink") { hook.y += 560 * (1 + .4 * P("sinker")) * dt; if (hook.y >= BOT - 14) { hook.y = BOT - 14; hook.state = "wait"; ui(); } }
   if (hook.state === "reel") {
     const heavy = hook.fish ? hook.fish.tp.w * 2.5 : 0;
-    hook.y -= (950 - heavy) * (1 + .4 * P("reel")) * (fever ? 2.5 : 1) * dt;
+    hook.y -= (950 - heavy) * (1 + .4 * P("reel")) * (fever ? 1.5 : 1) * dt;
     if (hook.y <= tp0.y) land();
   }
   if (hook.y > SURF && Math.random() < dt * 3) bubble(hx, hook.y);
@@ -541,15 +580,15 @@ function update(dt) {
       const R = 46 * (1 + .35 * P("stone")) * (s.guard ? 1 + .4 * P("dogbig") : 1); let n = 0;
       const hit = fish.filter((f) => !f.hooked && !f.fly && (!s.guard || isLoss(f.tp)) && Math.hypot(f.x - s.tx, f.y - s.ty) < R + f.tp.w * .4);
       // イワシは群れで逃げる：1匹に当たると、まわりのイワシもいっしょに散る
-      for (const f of hit.filter((f) => f.tp === FISH[0])) for (const o of fish) if (o.tp === FISH[0] && !o.hooked && !o.fly && !hit.includes(o) && Math.hypot(o.x - f.x, o.y - f.y) < 150) hit.push(o);
+      for (const f of hit.filter((f) => f.tp.idx === 0)) for (const o of fish) if (o.tp.idx === 0 && !o.hooked && !o.fly && !hit.includes(o) && Math.hypot(o.x - f.x, o.y - f.y) < 150) hit.push(o);
       for (const f of hit) {
         // 安い魚（イワシ・アジ）は、ポーンと吹っ飛ぶ
-        if (f.tp.val <= 14) { const dx = Math.sign(f.x - s.tx) || (Math.random() < .5 ? -1 : 1); f.fly = 1.4; f.spin = 0; f.rush = false; f.vx = dx * rand(260, 420); f.vy = rand(-760, -600); }
+        if (f.tp.idx <= 1) { const dx = Math.sign(f.x - s.tx) || (Math.random() < .5 ? -1 : 1); f.fly = 1.4; f.spin = 0; f.rush = false; f.vx = dx * rand(260, 420); f.vy = rand(-760, -600); }
         else scare(f, s.tx, 2.2);
         n++;
       }
       S.shoo += n; addUlt(n);
-      for (const f of hit) gems.push({ x: f.x, y: f.y, v: 60, xp: f.tp === FISH[0] ? 1 : 2 });
+      for (const f of hit) gems.push({ x: f.x, y: f.y, v: 60, xp: f.tp.idx === 0 ? 1 : 2 });
       for (let i = 0; i < 8; i++) bubble(s.tx + rand(-10, 10), s.ty + rand(-10, 10));
       if (n >= 3) { const b = n * 2; S.score += b; shake = Math.max(shake, 4); pop(s.tx, s.ty - 16, `まとめて ×${n}！ +${b}`, "#ffe27a", 20); for (let i = 0; i < 14; i++) parts.push({ x: s.tx, y: s.ty, vx: rand(-220, 220), vy: rand(-220, 220), g: 0, life: .4, r: 3, col: "#ffe27a" }); }
       else if (n) pop(s.tx, s.ty - 14, n > 1 ? `ポーン！×${n}` : "ポーン！", "#fff", 15);
@@ -573,6 +612,7 @@ function update(dt) {
   }
   gems = gems.filter((g) => !g.done);
   if (pendingLv > 0 && mode === "play") { showPerks(); return; }
+  if (pendingVoyage !== null && mode === "play" && hook.state !== "reel") { startVoyage(); return; }
   if (hook.state === "idle" && hook.bait === null && S.money < cost(0)) gameOver("エサを買うお金がなくなりました");
 }
 function bite(f) {
@@ -590,10 +630,10 @@ function land() {
   if (f) {
     fish = fish.filter((x) => x !== f);
     if (f.loss) S.combo = 0; else { S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); }
-    const v = Math.round(value(f.tp) * (f.loss ? 1 : comboMul()) * (feverT > 0 ? 2 : 1));
-    if (!f.loss) addUlt(3);
+    const v = Math.round(value(f.tp) * (f.loss ? 1 : comboMul()) * (feverT > 0 ? 1.5 : 1));
+    if (!f.loss) addUlt(2);
     S.money += v; S.score += v; wave.earn += v; S.caught++;
-    gainXp(v);
+    gainXp(1.2 * (v / f.tp.mult) ** .5);
     if (!S.bestFish || v > S.bestFish.v) S.bestFish = { name: f.tp.name, v };
     splash(tp0.x, SURF, 12);
     pop(tp0.x, SURF - 70, `${f.tp.name} +${v}G`, f.loss ? "#ffb3b3" : "#7dffb0", v >= 180 ? 24 : 17);
@@ -607,18 +647,47 @@ function gainXp(v) {
   S.xp += v * (1 + .3 * P("learn"));
   while (S.xp >= xpNeed(S.lv)) {
     S.xp -= xpNeed(S.lv);
-    const before = boatSt(), beforeA = areaIdx(); S.lv++; pendingLv++;
+    const before = boatSt(); S.lv++; pendingLv++;
     const st = boatSt(); cool = [0, 0, 0]; lvFlash = 1.2; shake = Math.max(shake, 5);
     for (let i = 0; i < 30; i++) parts.push({ x: CX + rand(-80, 80), y: SURF - rand(0, 60), vx: rand(-80, 80), vy: rand(-260, -80), g: 300, life: rand(.6, 1.2), r: rand(2, 4), col: ["#ffe27a", "#ffffff", "#ff9a6b", "#7dffb0"][i % 4] });
     if (st !== before) { saveBestBoat(st); toast(`Lv ${S.lv}！ 船が「${BOATS[st].boat}」、竿が「${BOATS[st].rod}」に進化！`); }
-    const ai = areaIdx();
-    if (ai !== beforeA) {
-      const msg = `新しい海域「${AREAS[ai].name}」へ！ 魚が速く、多くなります`;
-      st !== before ? setTimeout(() => toast(msg), 1800) : toast(msg);
-      pop(W / 2, SURF + 110, AREAS[ai].name, "#ffffff", 28);
-    }
+    if (areaForLv() > S.area && pendingVoyage === null && !voyage) pendingVoyage = S.area + 1;
     pop(CX, SURF - 100, `Lv ${S.lv}！`, "#ffe27a", 26);
   }
+}
+
+// ---- 次の海域への航海 ----
+function startVoyage() {
+  if (hook.bait !== null) { S.money += hook.paid; hook.bait = null; }   // 前の海のエサは代金を戻す
+  hook.state = "idle"; hook.fish = null; aim = null; shots = Object.assign([], { cd: 0 });
+  for (const g of gems) gainXp(g.xp); gems = [];
+  voyage = { t: 0, dur: 3.6, from: S.area, to: pendingVoyage, switched: false };
+  pendingVoyage = null; mode = "voyage";
+  ui();
+}
+function stepVoyage(dt) {
+  const v = voyage; v.t += dt;
+  const k = Math.min(1, v.t / v.dur), sp = 560 * Math.sin(Math.PI * k);   // だんだん速く → だんだんゆっくり
+  scrollX += sp * dt;
+  for (const c of clouds) { c.x -= sp * .35 * dt; if (c.x < -90) c.x = W + 80; }
+  for (const g of gulls) g.x -= sp * .2 * dt;
+  for (const f of fish) { f.x -= sp * 1.3 * dt; f.ph += dt * 3; }
+  fish = fish.filter((f) => f.x > -160);
+  const hl = HULL[boatSt()];
+  if (Math.random() < dt * 40 * Math.sin(Math.PI * k)) parts.push({ x: CX - hl.l + rand(-4, 8), y: SURF + rand(-4, 6), vx: -sp * .7 + rand(-40, 40), vy: rand(-90, -20), g: 400, life: rand(.4, .9), r: rand(2, 4.5), col: "#e8fbff" });
+  if (Math.random() < dt * 12 * Math.sin(Math.PI * k)) parts.push({ x: CX + hl.r + rand(0, 10), y: SURF + rand(-2, 4), vx: rand(-30, 60), vy: rand(-140, -60), g: 500, life: rand(.3, .6), r: rand(2, 3.5), col: "#ffffff" });
+  if (!v.switched && k >= .5) { v.switched = true; S.area = v.to; }
+  if (k >= 1) endVoyage();
+}
+function endVoyage() {
+  const A = AREAS[S.area]; voyage = null; mode = "play";
+  const gift = cost(1); S.money += gift;
+  for (let i = 0; i < 12; i++) spawn(FISH[Math.floor(Math.random() * 4)], true);
+  toast(`「${A.name}」に着きました！ 魚もエサもグレードアップ`);
+  pop(W / 2, SURF + 110, A.name, "#ffffff", 28);
+  pop(W / 2, SURF + 142, `支度金 +${gift}G`, "#7dffb0", 18);
+  if (areaForLv() > S.area) pendingVoyage = S.area + 1;
+  ui();
 }
 
 // ---- 描画 ----
@@ -626,7 +695,7 @@ function draw() {
   ctx.save();
   if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake));
   let g = ctx.createLinearGradient(0, 0, 0, SURF);
-  const AR = AREAS[areaIdx()];
+  const AR = viewArea();
   g.addColorStop(0, AR.sky[0]); g.addColorStop(1, AR.sky[1]);
   ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, SURF + 10);
   if (AR.stars) { for (let i = 0; i < 40; i++) { ctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 2 + i)); ctx.fillStyle = "#fff"; ctx.fillRect((i * 137) % W, (i * 61) % (SURF - 10), 2, 2); } ctx.globalAlpha = 1; }
@@ -639,18 +708,19 @@ function draw() {
   g = ctx.createLinearGradient(0, SURF, 0, H);
   g.addColorStop(0, AR.sea[0]); g.addColorStop(.45, AR.sea[1]); g.addColorStop(1, AR.sea[2]);
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-10, H + 10);
-  for (let x = -10; x <= W + 10; x += 10) ctx.lineTo(x, SURF + Math.sin(x * .03 + t * 2) * 3);
+  for (let x = -10; x <= W + 10; x += 10) ctx.lineTo(x, SURF + Math.sin((x + scrollX) * .03 + t * 2) * (mode === "voyage" ? 5 : 3));
   ctx.lineTo(W + 10, H + 10); ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,.07)";
   for (let i = 0; i < 5; i++) { const x = i * W / 4 + Math.sin(t * .4 + i) * 40; ctx.beginPath(); ctx.moveTo(x - 20, SURF); ctx.lineTo(x + 30, SURF); ctx.lineTo(x + 120, H); ctx.lineTo(x + 30, H); ctx.fill(); }
   ctx.font = "800 12px 'M PLUS Rounded 1c',sans-serif"; ctx.fillStyle = "rgba(255,255,255,.45)";
   [["浅い", .05], ["ふつう", .45], ["深い", .85]].forEach(([s, d]) => ctx.fillText(s, 8, depthY(d)));
   ctx.fillStyle = "#c9a96b"; ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, BOT + 4 + Math.sin(x * .02) * 4); ctx.lineTo(W, H); ctx.fill();
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, BOT + 4 + Math.sin((x + scrollX) * .02) * 4); ctx.lineTo(W, H); ctx.fill();
   ctx.lineWidth = 6; ctx.lineCap = "round";
-  for (const w of weeds) { ctx.strokeStyle = w.c; ctx.beginPath(); ctx.moveTo(w.x, BOT + 6); ctx.quadraticCurveTo(w.x + Math.sin(t + w.x) * 14, BOT - w.h / 2, w.x + Math.sin(t * 1.3 + w.x) * 10, BOT - w.h); ctx.stroke(); }
+  const span = W + 60;
+  for (const w of weeds) { const x = (((w.x - scrollX) % span) + span) % span - 30; ctx.strokeStyle = w.c; ctx.beginPath(); ctx.moveTo(x, BOT + 6); ctx.quadraticCurveTo(x + Math.sin(t + w.x) * 14, BOT - w.h / 2, x + Math.sin(t * 1.3 + w.x) * 10, BOT - w.h); ctx.stroke(); }
   for (const f of fish) drawFish(f);
-  const bob = Math.sin(t * 1.6) * 3, tp0 = tip(), st = boatSt();
+  const bob = mode === "voyage" ? Math.sin(t * 5) * 4 : Math.sin(t * 1.6) * 3, tp0 = tip(), st = boatSt();
   if (lvFlash > 0) { const gl = ctx.createRadialGradient(CX, SURF - 30, 10, CX, SURF - 30, 180); gl.addColorStop(0, `rgba(255,226,122,${.55 * lvFlash / 1.2})`); gl.addColorStop(1, "rgba(255,226,122,0)"); ctx.fillStyle = gl; ctx.fillRect(CX - 180, SURF - 210, 360, 360); }
   drawBoat(st, bob);
   ctx.fillStyle = "#ff6b4a"; ctx.beginPath(); ctx.roundRect(CX - 14, SURF - 50 + bob, 26, 34, 8); ctx.fill();
@@ -662,7 +732,7 @@ function draw() {
   drawRod(st, bob, tp0);
   if (hook) {
     ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tp0.x, tp0.y); ctx.lineTo(tp0.x, hook.y); ctx.stroke();
-    if (hook.bait !== null) { ctx.fillStyle = BAIT[hook.bait].col; ctx.beginPath(); ctx.arc(tp0.x, hook.y + 4, 5, 0, 7); ctx.fill(); }
+    if (hook.bait !== null) { ctx.fillStyle = hook.col || BAIT[hook.bait].col; ctx.beginPath(); ctx.arc(tp0.x, hook.y + 4, 5, 0, 7); ctx.fill(); }
     ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp0.x - 4, hook.y + 2, 4, 0, Math.PI); ctx.stroke();
     if (sonarT > 0 && hook.y > SURF) { ctx.strokeStyle = `rgba(120,255,200,${.4 + Math.sin(t * 10) * .2})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tp0.x, hook.y, 60 + (t * 80) % 40, 0, 7); ctx.stroke(); }
   }
@@ -677,11 +747,20 @@ function draw() {
   }
   ctx.globalAlpha = 1; ctx.textAlign = "left";
   if (AR.rain) { ctx.strokeStyle = "rgba(220,235,245,.45)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 97 + t * 260) % (W + 40) - 20, y = (i * 53 + t * 900) % H; ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); } ctx.stroke(); }
+  if (mode === "voyage" && voyage) {
+    const k = voyage.t / voyage.dur, a = k < .15 ? k / .15 : k > .85 ? (1 - k) / .15 : 1;
+    ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.textAlign = "center"; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(10,25,45,.85)";
+    const cy = SURF + (H - SURF) * .42;
+    ctx.font = "800 16px 'M PLUS Rounded 1c',sans-serif"; ctx.strokeText("〜 次の海域へ 〜", W / 2, cy - 30); ctx.fillStyle = "#fff"; ctx.fillText("〜 次の海域へ 〜", W / 2, cy - 30);
+    ctx.font = "800 34px 'M PLUS Rounded 1c',sans-serif"; ctx.strokeText(AREAS[voyage.to].name, W / 2, cy + 10); ctx.fillStyle = "#ffe27a"; ctx.fillText(AREAS[voyage.to].name, W / 2, cy + 10);
+    ctx.font = "500 13px 'M PLUS Rounded 1c',sans-serif"; const sub = "魚もエサも、新しくなります"; ctx.lineWidth = 4; ctx.strokeText(sub, W / 2, cy + 36); ctx.fillStyle = "#fff"; ctx.fillText(sub, W / 2, cy + 36);
+    ctx.restore();
+  }
   if (slowT > 0) { ctx.fillStyle = "rgba(150,120,255,.12)"; ctx.fillRect(0, SURF, W, H); }
   if (feverT > 0) {
     ctx.fillStyle = `rgba(255,210,63,${.08 + Math.sin(t * 8) * .04})`; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "center"; ctx.font = "800 24px 'M PLUS Rounded 1c',sans-serif"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(20,40,60,.85)";
-    const txt = `大漁フィーバー ${feverT.toFixed(1)}  釣果×2`; ctx.strokeText(txt, W / 2, SURF + 34); ctx.fillStyle = `hsl(${(t * 200) % 360},100%,72%)`; ctx.fillText(txt, W / 2, SURF + 34);
+    const txt = `大漁フィーバー ${feverT.toFixed(1)}  釣果×1.5`; ctx.strokeText(txt, W / 2, SURF + 34); ctx.fillStyle = `hsl(${(t * 200) % 360},100%,72%)`; ctx.fillText(txt, W / 2, SURF + 34);
     ctx.textAlign = "left";
   }
   ctx.restore();
@@ -822,8 +901,9 @@ function ui() {
   const pk = PERKS.filter((p) => P(p.id)).map((p) => `<span class="pk" tabindex="0" data-tip="${esc(p.name + "：" + p.desc + (p.max > 1 ? `（${P(p.id)} / ${p.max}）` : ""))}">${ICON[p.id] || "？"}${P(p.id) > 1 ? `<sup>${P(p.id)}</sup>` : ""}</span>`).join("");
   const html = pk ? `<span class="pks">道具 ${pk}</span>` : "";
   if ($("perks").dataset.h !== html) { $("perks").innerHTML = html; $("perks").dataset.h = html; }
-  $("baits").innerHTML = BAIT.map((b, i) => `<button class="b${i === sel ? " sel" : ""}" data-i="${i}">${b.name}<small>${cost(i)}G</small></button>`).join("");
-  const lab = { idle: hook.bait !== null && hook.bait === sel ? `投げる<small>${BAIT[hook.bait].name}が付いたまま</small>` : `投げる<small>${BAIT[sel].name} ${cost(sel)}G</small>`, sink: "止める<small>この深さで待つ</small>", wait: "巻き上げる<small>エサは残る</small>", reel: "巻き上げ中…" };
+  const bh = BAIT.map((b, i) => `<button class="b${i === sel ? " sel" : ""}" data-i="${i}">${baitOf(i).name}<small>${cost(i)}G</small></button>`).join("");
+  if ($("baits").dataset.h !== bh) { $("baits").innerHTML = bh; $("baits").dataset.h = bh; }
+  const lab = { idle: hook.bait !== null && hook.bait === sel ? `投げる<small>${baitOf(hook.bait).name}が付いたまま</small>` : `投げる<small>${baitOf(sel).name} ${cost(sel)}G</small>`, sink: "止める<small>この深さで待つ</small>", wait: "巻き上げる<small>エサは残る</small>", reel: "巻き上げ中…" };
   $("cast").innerHTML = lab[hook.state]; $("cast").disabled = hook.state === "reel";
 }
 function skillUi() {
@@ -852,7 +932,8 @@ function ambient(dt) {
   pops = pops.filter((p) => p.life > 0);
   for (const c of clouds) { c.x += 8 * c.s * dt; if (c.x > W + 80) c.x = -80; }
   for (const g of gulls) { g.x += g.v * dt; if (g.x > W + 30) { g.x = -30; g.y = rand(18, SURF * .5); } }
-  if (mode !== "play") {   // メニュー中も海は動かしておく
+  if (mode === "voyage") stepVoyage(dt);
+  else if (mode !== "play") {   // メニュー中も海は動かしておく
     for (const f of fish) if (!f.hooked) { if (f.fly) { f.fly = 0; f.spin = 0; f.y = Math.max(SURF + 10, f.y); } f.ph += dt * 3; f.x += f.dir * f.tp.spd * .3 * dt; f.y += (f.by + Math.sin(f.ph) * 10 - f.y) * dt * 2; }
     fish = fish.filter((f) => f.x > -160 && f.x < W + 160);
     if (fish.length < 14 && Math.random() < dt * 3) spawn(FISH[Math.floor(Math.random() * 4)]);
